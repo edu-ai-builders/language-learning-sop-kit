@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语长句解析器</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1410;
+    --cream: #f5f0e8;
+    --warm-white: #faf7f2;
+    --grid: #e8e0d0;
+    --accent-subject: #c94040;
+    --accent-verb: #2a6b9c;
+    --accent-object: #2e7d5c;
+    --accent-clause: #8b5cf6;
+    --accent-modifier: #d97706;
+    --accent-prep: #be185d;
+    --accent-conj: #6b7280;
+    --shadow: 3px 3px 0px var(--ink);
+    --shadow-hover: 5px 5px 0px var(--ink);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background-color: var(--cream);
+    background-image:
+      radial-gradient(circle, #c8bfae 1px, transparent 1px);
+    background-size: 24px 24px;
+    font-family: 'Noto Sans SC', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .title-en {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .title-zh {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 6px;
+    color: #6b5e4e;
+    margin-top: 8px;
+  }
+
+  .subtitle {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #8a7a6a;
+    letter-spacing: 1px;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  /* Legend */
+  .legend {
+    background: var(--warm-white);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 20px 28px;
+    margin-bottom: 36px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+  }
+
+  .legend-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #6b5e4e;
+    width: 100%;
+    margin-bottom: 4px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: help;
+  }
+
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--ink);
+    flex-shrink: 0;
+  }
+
+  /* Sentence selector */
+  .sentence-nav {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 18px;
+    border: 2px solid var(--ink);
+    background: var(--warm-white);
+    cursor: pointer;
+    transition: all 0.1s;
+    box-shadow: 3px 3px 0 var(--ink);
+    letter-spacing: 0.5px;
+  }
+
+  .nav-btn:hover, .nav-btn.active {
+    background: var(--ink);
+    color: var(--cream);
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+
+  /* Main sentence panel */
+  .panel {
+    background: var(--warm-white);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 40px;
+    margin-bottom: 28px;
+  }
+
+  .panel-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #8a7a6a;
+    margin-bottom: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .sentence-display {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    line-height: 2.2;
+    letter-spacing: 0.3px;
+  }
+
+  .token {
+    display: inline;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 2px;
+    padding: 2px 0;
+  }
+
+  .token:hover {
+    opacity: 0.85;
+  }
+
+  .token.highlighted {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+
+  /* Color classes */
+  .t-subject    { border-bottom: 3px solid var(--accent-subject);   background: rgba(201,64,64,0.08); padding: 2px 4px; }
+  .t-verb       { border-bottom: 3px solid var(--accent-verb);      background: rgba(42,107,156,0.08); padding: 2px 4px; }
+  .t-object     { border-bottom: 3px solid var(--accent-object);    background: rgba(46,125,92,0.08); padding: 2px 4px; }
+  .t-clause     { border-bottom: 3px solid var(--accent-clause);    background: rgba(139,92,246,0.08); padding: 2px 4px; }
+  .t-modifier   { border-bottom: 3px solid var(--accent-modifier);  background: rgba(217,119,6,0.08); padding: 2px 4px; }
+  .t-prep       { border-bottom: 3px solid var(--accent-prep);      background: rgba(190,24,93,0.08); padding: 2px 4px; }
+  .t-conj       { border-bottom: 3px solid var(--accent-conj);      background: rgba(107,114,128,0.15); padding: 2px 4px; }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    background: var(--ink);
+    color: var(--cream);
+    padding: 14px 18px;
+    font-size: 13px;
+    font-family: 'Noto Sans SC', sans-serif;
+    max-width: 320px;
+    z-index: 1000;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    border: 1px solid rgba(255,255,255,0.1);
+    line-height: 1.6;
+  }
+
+  .tooltip.show { opacity: 1; }
+
+  .tooltip-role {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    opacity: 0.7;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .tooltip-en {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+
+  .tooltip-zh { font-size: 13px; }
+  .tooltip-tip {
+    margin-top: 8px;
+    font-size: 12px;
+    opacity: 0.7;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    padding-top: 8px;
+  }
+
+  /* Structure breakdown */
+  .breakdown {
+    background: var(--warm-white);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 32px 40px;
+    margin-bottom: 28px;
+  }
+
+  .breakdown h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .breakdown h3 span {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #8a7a6a;
+  }
+
+  .tree {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    line-height: 2;
+  }
+
+  .tree-node {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--grid);
+    cursor: pointer;
+    transition: background 0.1s;
+    padding-left: 20px;
+  }
+
+  .tree-node:hover { background: rgba(26,20,16,0.04); }
+
+  .tree-node.depth-0 { padding-left: 0; }
+  .tree-node.depth-1 { padding-left: 24px; }
+  .tree-node.depth-2 { padding-left: 48px; }
+
+  .node-type {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 2px 8px;
+    border: 1.5px solid currentColor;
+    white-space: nowrap;
+  }
+
+  .node-text {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: #3a2e24;
+  }
+
+  .node-zh {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px;
+    color: #8a7a6a;
+    font-style: normal;
+  }
+
+  /* Color the node types */
+  .nt-subject  { color: var(--accent-subject); }
+  .nt-verb     { color: var(--accent-verb); }
+  .nt-object   { color: var(--accent-object); }
+  .nt-clause   { color: var(--accent-clause); }
+  .nt-modifier { color: var(--accent-modifier); }
+  .nt-prep     { color: var(--accent-prep); }
+  .nt-conj     { color: var(--accent-conj); }
+
+  /* Summary formula */
+  .formula-box {
+    margin-top: 24px;
+    padding: 16px 20px;
+    background: var(--cream);
+    border: 1.5px dashed var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .formula-box .formula-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #8a7a6a;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  /* Translation panel */
+  .translation {
+    background: var(--warm-white);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 28px 40px;
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+  }
+
+  .trans-col { flex: 1; }
+  .trans-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #8a7a6a;
+    margin-bottom: 12px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .trans-text-en {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-style: italic;
+    line-height: 1.8;
+    color: #2a1f14;
+  }
+
+  .trans-text-zh {
+    font-size: 15px;
+    line-height: 1.9;
+    color: #2a1f14;
+  }
+
+  .divider {
+    width: 1px;
+    background: var(--grid);
+    align-self: stretch;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 600px) {
+    .sentence-display { font-size: 17px; line-height: 2.4; }
+    .panel { padding: 24px 20px; }
+    .translation { flex-direction: column; }
+    .divider { display: none; }
+    .title-en { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="title-en">Sentence Explorer</div>
+    <div class="title-zh">英语长句结构解析</div>
+    <div class="subtitle">悬停每个词组，了解其语法功能 · Hover over each phrase to explore its grammatical role</div>
+  </header>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-title">颜色图例 · Color Legend</div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(201,64,64,0.2);border-color:var(--accent-subject)"></div><span>主语 Subject</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(42,107,156,0.2);border-color:var(--accent-verb)"></div><span>谓语 Verb</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(46,125,92,0.2);border-color:var(--accent-object)"></div><span>宾语 Object</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(139,92,246,0.2);border-color:var(--accent-clause)"></div><span>从句 Clause</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(217,119,6,0.2);border-color:var(--accent-modifier)"></div><span>修饰语 Modifier</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(190,24,93,0.2);border-color:var(--accent-prep)"></div><span>介词短语 Prepositional Phrase</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(107,114,128,0.2);border-color:var(--accent-conj)"></div><span>连词 Conjunction</span></div>
+  </div>
+
+  <!-- Sentence selector -->
+  <div class="sentence-nav" id="sentenceNav"></div>
+
+  <!-- Sentence display -->
+  <div class="panel">
+    <div class="panel-label">Interactive Sentence · 互动句子</div>
+    <div class="sentence-display" id="sentenceDisplay"></div>
+  </div>
+
+  <!-- Structural breakdown -->
+  <div class="breakdown">
+    <h3>句子结构 <span>Structural Tree</span></h3>
+    <div class="tree" id="treeDisplay"></div>
+    <div class="formula-box" id="formulaBox">
+      <span class="formula-label">句型公式 · Sentence Formula</span>
+      <span id="formulaText"></span>
+    </div>
+  </div>
+
+  <!-- Translation -->
+  <div class="translation">
+    <div class="trans-col">
+      <div class="trans-label">Original · 原句</div>
+      <div class="trans-text-en" id="transEn"></div>
+    </div>
+    <div class="divider"></div>
+    <div class="trans-col">
+      <div class="trans-label">Translation · 中文翻译</div>
+      <div class="trans-text-zh" id="transZh"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-role" id="ttRole"></div>
+  <div class="tooltip-en" id="ttEn"></div>
+  <div class="tooltip-zh" id="ttZh"></div>
+  <div class="tooltip-tip" id="ttTip"></div>
+</div>
+
+<script>
+const sentences = [
+  {
+    id: 1,
+    label: "句子 1 · 名词从句",
+    tokens: [
+      { text: "What scientists discovered", type: "clause", role: "主语从句 (Subject Clause)", en: "What scientists discovered", zh: "科学家们发现的东西", tip: "\"What\" 引导名词从句，整个从句作主语，相当于一个名词。" },
+      { text: " " },
+      { text: "in the depths of the ocean", type: "prep", role: "介词短语 (Prepositional Phrase)", en: "in the depths of the ocean", zh: "在海洋深处", tip: "作地点状语，修饰动词 discovered，表示发现的地点。" },
+      { text: " " },
+      { text: "completely overturned", type: "verb", role: "谓语动词 (Main Verb)", en: "completely overturned", zh: "彻底颠覆了", tip: "主语从句的谓语动词，\"completely\" 是副词，加强语气。" },
+      { text: " " },
+      { text: "their understanding", type: "object", role: "宾语 (Direct Object)", en: "their understanding", zh: "他们的理解/认知", tip: "动词 overturned 的直接宾语，\"their\" 是物主代词作定语。" },
+      { text: " " },
+      { text: "of how life can survive", type: "prep", role: "介词短语 + 宾语从句", en: "of how life can survive", zh: "关于生命如何能够生存", tip: "\"of\" 引出 understanding 的内容；\"how\" 引导宾语从句作 of 的宾语。" },
+      { text: " " },
+      { text: "without sunlight.", type: "prep", role: "介词短语 (Prepositional Phrase)", en: "without sunlight", zh: "没有阳光", tip: "作条件/方式状语，修饰 survive，表示生存的条件。" },
+    ],
+    tree: [
+      { depth: 0, type: "subject", label: "主语 Subject", text: "What scientists discovered in the depths of the ocean", zh: "科学家在海洋深处发现的东西" },
+      { depth: 1, type: "clause", label: "名词从句", text: "What scientists discovered", zh: "what 引导，充当名词性主语" },
+      { depth: 1, type: "modifier", label: "地点状语", text: "in the depths of the ocean", zh: "修饰 discovered" },
+      { depth: 0, type: "verb", label: "谓语 Verb", text: "completely overturned", zh: "彻底颠覆了（过去式）" },
+      { depth: 0, type: "object", label: "宾语 Object", text: "their understanding of how life can survive without sunlight", zh: "他们对生命如何在无阳光下存活的认知" },
+      { depth: 1, type: "prep", label: "of 短语", text: "of how life can survive without sunlight", zh: "补充说明 understanding 的内容" },
+      { depth: 2, type: "clause", label: "宾语从句", text: "how life can survive without sunlight", zh: "how 引导，表示方式" },
+    ],
+    formula: "[ 名词从句(主语) ] + [ 谓语 ] + [ 宾语 + of + 宾语从句 ]",
+    en: "What scientists discovered in the depths of the ocean completely overturned their understanding of how life can survive without sunlight.",
+    zh: "科学家们在海洋深处的发现，彻底颠覆了他们对生命如何在没有阳光的条件下生存的认知。"
+  },
+  {
+    id: 2,
+    label: "句子 2 · 定语从句",
+    tokens: [
+      { text: "The research paper", type: "subject", role: "主语 (Subject)", en: "The research paper", zh: "这篇研究论文", tip: "句子的主语，由定冠词 The 限定，名词短语。" },
+      { text: " " },
+      { text: "that", type: "conj", role: "关系代词 (Relative Pronoun)", en: "that", zh: "用于引导定语从句", tip: "\"that\" 作关系代词，引导限定性定语从句，修饰 research paper，在从句中充当宾语。" },
+      { text: " " },
+      { text: "her professor had recommended", type: "clause", role: "定语从句 (Relative Clause)", en: "her professor had recommended", zh: "她的教授曾推荐过的", tip: "限定性定语从句，修饰 research paper。使用过去完成时 had recommended，表示推荐发生在主句动作之前。" },
+      { text: " " },
+      { text: "turned out to be", type: "verb", role: "谓语 (Main Verb)", en: "turned out to be", zh: "结果证明是/原来是", tip: "\"turn out\" 是固定短语，表示\"结果是\"，后接不定式 to be。" },
+      { text: " " },
+      { text: "surprisingly difficult", type: "modifier", role: "表语 (Predicative Adjective)", en: "surprisingly difficult", zh: "出乎意料地困难", tip: "作表语，形容主语 research paper。\"surprisingly\" 是副词，修饰形容词 difficult。" },
+      { text: " " },
+      { text: "to understand", type: "modifier", role: "不定式 (Infinitive Complement)", en: "to understand", zh: "要理解/去理解", tip: "不定式作补足语，说明 difficult 的具体含义——\"很难理解\"，to understand 在此有被动含义。" },
+      { text: " " },
+      { text: "without", type: "conj", role: "介词 (Preposition)", en: "without", zh: "如果没有/没有", tip: "介词，引出条件状语短语，表示\"如果没有...的情况下\"。" },
+      { text: " " },
+      { text: "a strong background in statistics.", type: "prep", role: "介词短语 (Prepositional Phrase)", en: "a strong background in statistics", zh: "扎实的统计学基础", tip: "\"a strong background\" 是名词短语，\"in statistics\" 进一步修饰 background，说明是哪方面的基础。" },
+    ],
+    tree: [
+      { depth: 0, type: "subject", label: "主语 Subject", text: "The research paper (that her professor had recommended)", zh: "那篇研究论文" },
+      { depth: 1, type: "clause", label: "限定性定语从句", text: "that her professor had recommended", zh: "修饰 research paper；过去完成时" },
+      { depth: 0, type: "verb", label: "谓语 Verb", text: "turned out to be", zh: "结果是（固定短语）" },
+      { depth: 0, type: "modifier", label: "表语 Predicative", text: "surprisingly difficult to understand", zh: "出乎意料地难以理解" },
+      { depth: 1, type: "modifier", label: "不定式补语", text: "to understand", zh: "说明 difficult 的对象" },
+      { depth: 0, type: "prep", label: "条件状语", text: "without a strong background in statistics", zh: "如果没有扎实的统计学基础" },
+    ],
+    formula: "[ 主语 + 定语从句(that) ] + [ 谓语 ] + [ 表语 + 不定式 ] + [ 条件状语 ]",
+    en: "The research paper that her professor had recommended turned out to be surprisingly difficult to understand without a strong background in statistics.",
+    zh: "她教授推荐的那篇研究论文，如果没有扎实的统计学基础，结果证明是出乎意料地难以理解。"
+  },
+  {
+    id: 3,
+    label: "句子 3 · 状语从句",
+    tokens: [
+      { text: "Although", type: "conj", role: "从属连词 (Subordinating Conjunction)", en: "Although", zh: "尽管/虽然", tip: "引导让步状语从句，表示与主句相反或出乎意料的情况。相当于 even though，语气稍强。" },
+      { text: " " },
+      { text: "the government had invested billions of dollars", type: "clause", role: "让步状语从句 (Concessive Clause)", en: "the government had invested billions of dollars", zh: "政府已经投资了数十亿美元", tip: "让步状语从句，过去完成时强调投资在主句事件之前就已发生。billions of dollars 表示巨额资金。" },
+      { text: " " },
+      { text: "in renewable energy infrastructure", type: "prep", role: "介词短语 (Prepositional Phrase)", en: "in renewable energy infrastructure", zh: "在可再生能源基础设施上", tip: "作 invested 的方向/目的状语，\"renewable energy\" 修饰名词 infrastructure。" },
+      { text: "," },
+      { text: " " },
+      { text: "the transition", type: "subject", role: "主语 (Subject)", en: "the transition", zh: "这一转变/过渡", tip: "主句的主语，the 特指前文语境中提到的转变，后面的 to clean energy 进一步修饰说明。" },
+      { text: " " },
+      { text: "to clean energy", type: "prep", role: "介词短语 (修饰主语)", en: "to clean energy", zh: "向清洁能源（的转变）", tip: "修饰 the transition，说明转变的方向和目标是清洁能源。" },
+      { text: " " },
+      { text: "remained", type: "verb", role: "系动词 (Linking Verb)", en: "remained", zh: "仍然是/依然", tip: "系动词，后接形容词作表语，表示状态持续不变。" },
+      { text: " " },
+      { text: "painfully slow", type: "modifier", role: "表语 (Predicative Adjective)", en: "painfully slow", zh: "痛苦地缓慢", tip: "表语，描述主语 the transition 的状态。\"painfully\" 是副词，修饰 slow，强调程度，有感情色彩。" },
+      { text: " " },
+      { text: "due to", type: "conj", role: "介词短语 (原因)", en: "due to", zh: "由于/因为", tip: "\"due to\" 相当于 because of，引出原因，修饰整个主句，说明造成这一状况的原因。" },
+      { text: " " },
+      { text: "political resistance", type: "object", role: "原因宾语 (Object of Reason)", en: "political resistance", zh: "政治阻力", tip: "due to 的宾语，说明进展缓慢的根本原因——来自政界的抵制。" },
+      { text: " " },
+      { text: "and", type: "conj", role: "并列连词 (Coordinating Conjunction)", en: "and", zh: "和/以及", tip: "并列连词，连接两个并列的名词短语 political resistance 和 entrenched fossil fuel interests。" },
+      { text: " " },
+      { text: "entrenched fossil fuel interests.", type: "object", role: "并列宾语 (Parallel Object)", en: "entrenched fossil fuel interests", zh: "根深蒂固的化石燃料利益（集团）", tip: "与 political resistance 并列。\"entrenched\" 表示\"根深蒂固的\"，\"fossil fuel interests\" 指依赖化石燃料的既得利益者。" },
+    ],
+    tree: [
+      { depth: 0, type: "clause", label: "让步状语从句", text: "Although the government had invested billions...in renewable energy infrastructure", zh: "尽管...（although 引导，置于句首）" },
+      { depth: 0, type: "subject", label: "主语 Subject", text: "the transition to clean energy", zh: "向清洁能源的过渡" },
+      { depth: 1, type: "prep", label: "后置修饰语", text: "to clean energy", zh: "修饰 the transition" },
+      { depth: 0, type: "verb", label: "系动词 Linking Verb", text: "remained", zh: "仍然是（表持续状态）" },
+      { depth: 0, type: "modifier", label: "表语 Predicative", text: "painfully slow", zh: "痛苦地缓慢" },
+      { depth: 0, type: "prep", label: "原因状语", text: "due to political resistance and entrenched fossil fuel interests", zh: "由于...（并列两个原因）" },
+      { depth: 1, type: "conj", label: "并列结构", text: "political resistance AND entrenched fossil fuel interests", zh: "两个并列的名词短语" },
+    ],
+    formula: "[ 让步状语从句(Although) ] + [ 主语 + 后置修饰 ] + [ 系动词 ] + [ 表语 ] + [ 原因状语(due to) ]",
+    en: "Although the government had invested billions of dollars in renewable energy infrastructure, the transition to clean energy remained painfully slow due to political resistance and entrenched fossil fuel interests.",
+    zh: "尽管政府已在可再生能源基础设施上投入了数十亿美元，向清洁能源的转变仍然痛苦地缓慢，原因在于政治阻力以及根深蒂固的化石燃料利益集团。"
+  },
+  {
+    id: 4,
+    label: "句子 4 · 分词短语",
+    tokens: [
+      { text: "Having spent", type: "modifier", role: "完成式分词短语 (Perfect Participle Phrase)", en: "Having spent", zh: "（在）花费了……之后", tip: "完成式分词短语，表示动作发生在主句动作之前，相当于 After she had spent...，其逻辑主语与主句主语相同（she/the researcher）。" },
+      { text: " " },
+      { text: "nearly a decade", type: "object", role: "分词短语宾语 (Object of Participle)", en: "nearly a decade", zh: "将近十年", tip: "spent 的宾语，表示时间跨度，nearly 表示\"将近、接近\"。" },
+      { text: " " },
+      { text: "meticulously documenting", type: "modifier", role: "伴随状语 (Attendant Circumstance)", en: "meticulously documenting", zh: "细心地记录……", tip: "现在分词作伴随状语，表示与 spent 同时进行的活动，\"meticulously\" 是副词，修饰分词，表示极度谨慎细致。" },
+      { text: " " },
+      { text: "the behavioral patterns", type: "object", role: "分词宾语 (Object)", en: "the behavioral patterns", zh: "这些行为模式", tip: "documenting 的宾语，\"behavioral\" 是形容词修饰 patterns，the 特指某些特定的行为模式。" },
+      { text: " " },
+      { text: "of endangered species", type: "prep", role: "介词短语 (Postmodifier)", en: "of endangered species", zh: "（属于）濒危物种的", tip: "修饰 behavioral patterns，说明行为模式所属的主体，of 表示所属关系。" },
+      { text: "," },
+      { text: " " },
+      { text: "she", type: "subject", role: "主语 (Subject)", en: "she", zh: "她", tip: "主句的主语，也是前面所有分词短语的逻辑主语——分词短语的主语必须与主句主语一致，否则是悬垂分词错误。" },
+      { text: " " },
+      { text: "finally published", type: "verb", role: "谓语动词 (Main Verb)", en: "finally published", zh: "终于发表了", tip: "主句谓语，\"finally\" 是副词，暗示这一发表是经过漫长等待或努力后的结果。" },
+      { text: " " },
+      { text: "her groundbreaking findings", type: "object", role: "宾语 (Direct Object)", en: "her groundbreaking findings", zh: "她的开创性研究成果", tip: "published 的直接宾语，\"groundbreaking\" 是形容词，意为\"开创性的、突破性的\"，形容发现的重要性。" },
+      { text: " " },
+      { text: "in a peer-reviewed journal", type: "prep", role: "介词短语 (地点/方式状语)", en: "in a peer-reviewed journal", zh: "在一本同行评审的期刊上", tip: "说明发表的地点/平台，\"peer-reviewed\" 是复合形容词（过去分词），意为\"经过同行审阅的\"，是学术出版的重要标准。" },
+      { text: " " },
+      { text: "that challenged", type: "clause", role: "定语从句 (Relative Clause)", en: "that challenged", zh: "这（篇文章）挑战了……", tip: "限定性定语从句，修饰 journal（也可理解为修饰 findings），\"that\" 是关系代词。" },
+      { text: " " },
+      { text: "long-held assumptions", type: "object", role: "从句宾语 (Object in Clause)", en: "long-held assumptions", zh: "长期以来的假设/观念", tip: "定语从句的宾语，\"long-held\" 是复合形容词，意为\"长期持有的\"，说明这些假设由来已久。" },
+      { text: " " },
+      { text: "about animal cognition.", type: "prep", role: "介词短语 (限定范围)", en: "about animal cognition", zh: "关于动物认知（的假设）", tip: "修饰 assumptions，限定这些假设的具体领域——动物认知学。cognition 是名词，表示\"认知能力/过程\"。" },
+    ],
+    tree: [
+      { depth: 0, type: "modifier", label: "完成式分词短语", text: "Having spent nearly a decade meticulously documenting...", zh: "相当于 After she had spent...，逻辑主语=she" },
+      { depth: 1, type: "object", label: "时间宾语", text: "nearly a decade", zh: "分词 spent 的宾语" },
+      { depth: 1, type: "modifier", label: "伴随分词", text: "meticulously documenting the behavioral patterns of endangered species", zh: "伴随状语，同步发生" },
+      { depth: 0, type: "subject", label: "主语 Subject", text: "she", zh: "主句主语 = 分词逻辑主语" },
+      { depth: 0, type: "verb", label: "谓语 Verb", text: "finally published", zh: "副词 finally 强调时间等待" },
+      { depth: 0, type: "object", label: "宾语 Object", text: "her groundbreaking findings", zh: "开创性发现" },
+      { depth: 1, type: "prep", label: "地点状语", text: "in a peer-reviewed journal", zh: "发表平台" },
+      { depth: 2, type: "clause", label: "定语从句", text: "that challenged long-held assumptions about animal cognition", zh: "修饰 journal/findings" },
+    ],
+    formula: "[ 完成分词短语(Having done) ] + [ 主语 ] + [ 谓语 ] + [ 宾语 ] + [ 地点状语 + 定语从句 ]",
+    en: "Having spent nearly a decade meticulously documenting the behavioral patterns of endangered species, she finally published her groundbreaking findings in a peer-reviewed journal that challenged long-held assumptions about animal cognition.",
+    zh: "她花了将近十年的时间细致记录濒危物种的行为模式，最终在一本同行评审期刊上发表了她的开创性研究成果，这些成果挑战了长期以来关于动物认知的固有假设。"
+  }
+];
+
+let currentSentence = 0;
+
+// Role type to CSS class mapping
+const typeClass = {
+  subject: "t-subject",
+  verb: "t-verb",
+  object: "t-object",
+  clause: "t-clause",
+  modifier: "t-modifier",
+  prep: "t-prep",
+  conj: "t-conj"
+};
+
+const nodeTypeClass = {
+  subject: "nt-subject",
+  verb: "nt-verb",
+  object: "nt-object",
+  clause: "nt-clause",
+  modifier: "nt-modifier",
+  prep: "nt-prep",
+  conj: "nt-conj"
+};
+
+const typeLabel = {
+  subject: "主语 SUBJECT",
+  verb: "谓语 VERB",
+  object: "宾语 OBJECT",
+  clause: "从句 CLAUSE",
+  modifier: "修饰语 MODIFIER",
+  prep: "介词短语 PREP PHRASE",
+  conj: "连词 CONJUNCTION"
+};
+
+function buildNav() {
+  const nav = document.getElementById('sentenceNav');
+  nav.innerHTML = '';
+  sentences.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn' + (i === currentSentence ? ' active' : '');
+    btn.textContent = s.label;
+    btn.onclick = () => { currentSentence = i; render(); buildNav(); };
+    nav.appendChild(btn);
+  });
+}
+
+function buildSentence(s) {
+  const display = document.getElementById('sentenceDisplay');
+  display.innerHTML = '';
+  s.tokens.forEach(tok => {
+    if (!tok.type) {
+      const sp = document.createElement('span');
+      sp.textContent = tok.text;
+      display.appendChild(sp);
+      return;
+    }
+    const span = document.createElement('span');
+    span.className = 'token ' + (typeClass[tok.type] || '');
+    span.textContent = tok.text;
+    span.addEventListener('mouseenter', (e) => showTooltip(e, tok));
+    span.addEventListener('mousemove', moveTooltip);
+    span.addEventListener('mouseleave', hideTooltip);
+    display.appendChild(span);
+  });
+}
+
+function buildTree(s) {
+  const tree = document.getElementById('treeDisplay');
+  tree.innerHTML = '';
+  s.tree.forEach(node => {
+    const row = document.createElement('div');
+    row.className = `tree-node depth-${node.depth}`;
+    const typeSpan = document.createElement('span');
+    typeSpan.className = `node-type nt-${node.type}`;
+    typeSpan.textContent = node.label;
+    const textSpan = document.createElement('span');
+    textSpan.className = 'node-text';
+    textSpan.textContent = node.text;
+    const zhSpan = document.createElement('span');
+    zhSpan.className = 'node-zh';
+    zhSpan.textContent = '— ' + node.zh;
+    row.appendChild(typeSpan);
+    row.appendChild(textSpan);
+    row.appendChild(zhSpan);
+    tree.appendChild(row);
+  });
+  document.getElementById('formulaText').textContent = s.formula;
+}
+
+function buildTranslation(s) {
+  document.getElementById('transEn').textContent = s.en;
+  document.getElementById('transZh').textContent = s.zh;
+}
+
+function render() {
+  const s = sentences[currentSentence];
+  buildSentence(s);
+  buildTree(s);
+  buildTranslation(s);
+}
+
+const tooltip = document.getElementById('tooltip');
+
+function showTooltip(e, tok) {
+  document.getElementById('ttRole').textContent = typeLabel[tok.type] || tok.type.toUpperCase();
+  document.getElementById('ttEn').textContent = tok.en || '';
+  document.getElementById('ttZh').textContent = tok.zh || '';
+  document.getElementById('ttTip').textContent = tok.tip || '';
+  tooltip.classList.add('show');
+  positionTooltip(e);
+}
+
+function positionTooltip(e) {
+  const x = e.clientX + 16;
+  const y = e.clientY + 16;
+  const tw = tooltip.offsetWidth;
+  const th = tooltip.offsetHeight;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  tooltip.style.left = (x + tw > vw ? x - tw - 32 : x) + 'px';
+  tooltip.style.top  = (y + th > vh ? y - th - 32 : y) + 'px';
+}
+
+function moveTooltip(e) { positionTooltip(e); }
+
+function hideTooltip() {
+  tooltip.classList.remove('show');
+}
+
+buildNav();
+render();
+</script>
+</body>
+</html>

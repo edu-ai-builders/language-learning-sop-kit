@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语长句解析 · Sentence Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #161b25;
+  --surface2: #1e2535;
+  --surface3: #232b3e;
+  --border: #2a3347;
+  --text: #e8e4d9;
+  --text-dim: #7a8499;
+  --text-muted: #3d4a61;
+
+  --subject:  #f87171;
+  --verb:     #60a5fa;
+  --object:   #34d399;
+  --clause:   #c084fc;
+  --modifier: #fbbf24;
+  --prep:     #f472b6;
+  --conj:     #94a3b8;
+
+  --correct:  #34d399;
+  --wrong:    #f87171;
+  --warn:     #fbbf24;
+
+  --subject-bg:  rgba(248,113,113,0.12);
+  --verb-bg:     rgba(96,165,250,0.12);
+  --object-bg:   rgba(52,211,153,0.12);
+  --clause-bg:   rgba(192,132,252,0.12);
+  --modifier-bg: rgba(251,191,36,0.12);
+  --prep-bg:     rgba(244,114,182,0.12);
+  --conj-bg:     rgba(148,163,184,0.12);
+
+  --r: 6px;
+  --font-d: 'Libre Baskerville', Georgia, serif;
+  --font-m: 'JetBrains Mono', monospace;
+  --font-z: 'Noto Sans SC', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-z);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+/* ══ TOPBAR ═══════════════════════════════ */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  height: 60px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  gap: 16px;
+}
+
+.brand { display: flex; align-items: baseline; gap: 10px; flex-shrink: 0; }
+.brand-en { font-family: var(--font-d); font-size: 17px; font-weight: 700; }
+.brand-zh { font-size: 11px; letter-spacing: 3px; color: var(--text-dim); }
+
+.sent-tabs { display: flex; gap: 5px; flex: 1; justify-content: center; }
+.sent-tab {
+  font-family: var(--font-z); font-size: 11px; padding: 5px 14px;
+  border: 1px solid var(--border); background: transparent; color: var(--text-dim);
+  border-radius: var(--r); cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.sent-tab:hover { border-color: var(--text-dim); color: var(--text); }
+.sent-tab.active { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
+
+/* Mode toggle */
+.mode-toggle { display: flex; gap: 4px; flex-shrink: 0; }
+.mode-btn {
+  font-family: var(--font-m); font-size: 11px; font-weight: 600;
+  padding: 6px 16px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-dim);
+  border-radius: var(--r); cursor: pointer; transition: all 0.15s;
+  letter-spacing: 1px; text-transform: uppercase;
+}
+.mode-btn:hover { color: var(--text); border-color: var(--text-dim); }
+.mode-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ══ STAGE BANNER (explore mode) ══════════ */
+.stage-bar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 32px; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.stage-badge {
+  font-family: var(--font-m); font-size: 10px; font-weight: 600;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  padding: 3px 10px; border-radius: 999px; border: 1px solid; white-space: nowrap;
+}
+.s1 { color: var(--verb); border-color: var(--verb); background: var(--verb-bg); }
+.s2 { color: var(--modifier); border-color: var(--modifier); background: var(--modifier-bg); }
+.s3 { color: var(--clause); border-color: var(--clause); background: var(--clause-bg); }
+
+.stage-desc { font-size: 13px; color: var(--text-dim); line-height: 1.5; flex: 1; }
+.stage-desc strong { color: var(--text); font-weight: 600; }
+
+.stage-nav { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.stage-dots { display: flex; gap: 5px; }
+.stage-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 1.5px solid var(--border); background: transparent;
+  cursor: pointer; transition: all 0.2s;
+}
+.stage-dot.done { background: var(--text-dim); border-color: var(--text-dim); }
+.stage-dot.active { background: var(--text); border-color: var(--text); transform: scale(1.3); }
+.sbn {
+  font-family: var(--font-m); font-size: 12px; padding: 5px 12px;
+  border: 1px solid var(--border); background: transparent; color: var(--text);
+  border-radius: var(--r); cursor: pointer; transition: all 0.15s;
+}
+.sbn.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.sbn:hover:not(:disabled) { opacity: 0.8; }
+.sbn:disabled { opacity: 0.3; cursor: default; }
+
+/* ══ PRACTICE BANNER ══════════════════════ */
+.practice-bar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 32px; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.task-prompt {
+  flex: 1; font-size: 15px; font-weight: 700; line-height: 1.5;
+  color: var(--text);
+}
+.task-prompt .q-label {
+  font-family: var(--font-m); font-size: 10px; font-weight: 600;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim);
+  display: block; margin-bottom: 4px;
+}
+.task-prompt .q-text { color: var(--text); }
+.task-prompt .q-target {
+  display: inline-block; padding: 2px 10px;
+  border-radius: 4px; margin-left: 6px; font-weight: 700;
+}
+.q-score {
+  font-family: var(--font-m); font-size: 12px; color: var(--text-dim);
+  border: 1px solid var(--border); padding: 4px 12px; border-radius: var(--r);
+  flex-shrink: 0; white-space: nowrap;
+}
+.q-score span { color: var(--correct); font-weight: 700; }
+.btn-skip {
+  font-family: var(--font-m); font-size: 11px; padding: 5px 12px;
+  border: 1px solid var(--border); background: transparent; color: var(--text-dim);
+  border-radius: var(--r); cursor: pointer; transition: all 0.15s;
+}
+.btn-skip:hover { color: var(--text); }
+
+/* ══ MAIN LAYOUT ══════════════════════════ */
+.main {
+  flex: 1; display: grid;
+  grid-template-columns: 1fr 360px;
+  min-height: 0; overflow: hidden;
+}
+
+/* ══ SENTENCE ZONE ════════════════════════ */
+.sentence-zone {
+  padding: 36px 44px;
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.zone-label {
+  font-family: var(--font-m); font-size: 10px; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 24px;
+}
+.sentence {
+  font-family: var(--font-d); font-size: 25px; line-height: 2.4; letter-spacing: 0.2px;
+}
+.tok { display: inline; transition: all 0.25s ease; border-radius: 4px; }
+.tok.hidden { opacity: 0; pointer-events: none; }
+.tok.ghost {
+  opacity: 0.2; pointer-events: none;
+  color: var(--text-muted); background: transparent !important;
+}
+.tok.visible { opacity: 1; }
+.tok.colored { cursor: default; }
+
+/* Token colors */
+.tok.t-subject  { color: var(--subject);  background: var(--subject-bg);  padding: 2px 5px; }
+.tok.t-verb     { color: var(--verb);     background: var(--verb-bg);     padding: 2px 5px; }
+.tok.t-object   { color: var(--object);   background: var(--object-bg);   padding: 2px 5px; }
+.tok.t-clause   { color: var(--clause);   background: var(--clause-bg);   padding: 2px 5px; }
+.tok.t-modifier { color: var(--modifier); background: var(--modifier-bg); padding: 2px 5px; }
+.tok.t-prep     { color: var(--prep);     background: var(--prep-bg);     padding: 2px 5px; }
+.tok.t-conj     { color: var(--conj);     background: var(--conj-bg);     padding: 2px 5px; }
+
+/* Practice mode: clickable */
+.tok.practice-target {
+  cursor: pointer; padding: 3px 7px;
+  border-radius: 5px;
+  border: 1.5px solid transparent;
+  background: var(--surface2) !important;
+  color: var(--text) !important;
+  transition: all 0.15s;
+}
+.tok.practice-target:hover {
+  border-color: var(--text-dim);
+  background: var(--surface3) !important;
+  transform: translateY(-1px);
+}
+.tok.practice-target.selected {
+  border-color: var(--warn) !important;
+  background: rgba(251,191,36,0.15) !important;
+  color: var(--warn) !important;
+}
+.tok.practice-target.correct-reveal {
+  border-color: var(--correct) !important;
+  background: rgba(52,211,153,0.15) !important;
+  color: var(--correct) !important;
+  animation: pulse-correct 0.5s ease;
+}
+.tok.practice-target.wrong-reveal {
+  border-color: var(--wrong) !important;
+  background: rgba(248,113,113,0.15) !important;
+  color: var(--wrong) !important;
+  animation: pulse-wrong 0.4s ease;
+}
+.tok.practice-target.answer-reveal {
+  border-color: var(--correct) !important;
+  background: rgba(52,211,153,0.1) !important;
+  color: var(--correct) !important;
+}
+
+@keyframes pulse-correct {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes pulse-wrong {
+  0%,100% { transform: translateX(0); }
+  25%      { transform: translateX(-4px); }
+  75%      { transform: translateX(4px); }
+}
+
+/* Translation */
+.translation {
+  margin-top: 28px; padding: 16px 20px;
+  background: var(--surface2); border-radius: var(--r);
+  border: 1px solid var(--border);
+  display: flex; gap: 16px; align-items: baseline;
+  opacity: 0; transform: translateY(6px); transition: all 0.4s ease;
+}
+.translation.show { opacity: 1; transform: translateY(0); }
+.trans-tag { font-family: var(--font-m); font-size: 10px; letter-spacing: 1.5px; color: var(--text-muted); text-transform: uppercase; flex-shrink: 0; }
+.trans-zh { font-size: 13px; line-height: 1.8; color: var(--text-dim); }
+
+/* ══ RIGHT PANEL ══════════════════════════ */
+.right-panel {
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* Explore: legend + info */
+.legend-section { padding: 20px 22px 16px; border-bottom: 1px solid var(--border); }
+.section-title {
+  font-family: var(--font-m); font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px;
+}
+.legend-grid { display: flex; flex-direction: column; gap: 7px; }
+.legend-item {
+  display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-dim);
+  transition: all 0.2s;
+}
+.legend-item.inactive { opacity: 0.25; }
+.legend-pip { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.legend-item strong { color: var(--text); font-weight: 600; font-size: 10px; letter-spacing: 0.5px; }
+
+.info-section {
+  flex: 1; padding: 20px 22px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.info-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 14px 16px;
+}
+.info-card-role { font-family: var(--font-m); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; font-weight: 600; }
+.info-card-phrase { font-family: var(--font-d); font-style: italic; font-size: 13px; margin-bottom: 6px; color: var(--text); line-height: 1.5; }
+.info-card-zh { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; line-height: 1.6; }
+.info-card-tip { font-size: 11px; color: var(--text-muted); line-height: 1.7; padding-top: 7px; border-top: 1px solid var(--border); }
+
+.formula-section { padding: 14px 22px; border-top: 1px solid var(--border); background: var(--surface); }
+.formula-text { font-family: var(--font-m); font-size: 10px; color: var(--text-dim); line-height: 1.9; opacity: 0; transition: opacity 0.4s; white-space: pre; }
+.formula-text.show { opacity: 1; }
+
+/* ══ PRACTICE RIGHT PANEL ═════════════════ */
+.practice-panel {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* Progress track */
+.progress-track {
+  padding: 14px 22px; border-bottom: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.progress-row { display: flex; justify-content: space-between; align-items: center; }
+.progress-label { font-family: var(--font-m); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
+.progress-count { font-family: var(--font-m); font-size: 12px; color: var(--text-dim); }
+.progress-bar-bg { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--correct); border-radius: 2px; transition: width 0.5s ease; }
+
+/* Question queue */
+.q-queue { padding: 14px 22px 8px; border-bottom: 1px solid var(--border); }
+.q-queue-label { font-family: var(--font-m); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+.q-items { display: flex; flex-direction: column; gap: 6px; }
+.q-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-radius: var(--r); border: 1px solid var(--border);
+  font-size: 12px; transition: all 0.2s;
+}
+.q-item.active { border-color: var(--warn); background: rgba(251,191,36,0.08); }
+.q-item.done-correct { border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.05); opacity: 0.6; }
+.q-item.done-wrong { border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.05); opacity: 0.6; }
+.q-item.upcoming { opacity: 0.35; }
+.q-num { font-family: var(--font-m); font-size: 10px; color: var(--text-muted); flex-shrink: 0; width: 18px; }
+.q-target-chip {
+  font-family: var(--font-m); font-size: 9px; font-weight: 600; letter-spacing: 1px;
+  padding: 2px 7px; border-radius: 3px; border: 1px solid; white-space: nowrap;
+}
+.q-status { margin-left: auto; font-size: 13px; }
+
+/* ══ FEEDBACK PANEL ═══════════════════════ */
+.feedback-zone {
+  flex: 1; padding: 18px 22px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 0;
+}
+
+/* Waiting state */
+.fb-waiting {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; height: 100%; opacity: 0.5;
+}
+.fb-waiting-icon { font-size: 28px; }
+.fb-waiting-text { font-size: 12px; color: var(--text-dim); text-align: center; line-height: 1.6; }
+
+/* Feedback card */
+.fb-card {
+  border-radius: var(--r); overflow: hidden;
+  animation: fb-in 0.35s ease;
+}
+@keyframes fb-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fb-header {
+  padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+}
+.fb-icon { font-size: 18px; }
+.fb-verdict {
+  font-family: var(--font-m); font-size: 11px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+}
+.fb-card.correct .fb-header { background: rgba(52,211,153,0.12); border-bottom: 1px solid rgba(52,211,153,0.2); }
+.fb-card.correct .fb-verdict { color: var(--correct); }
+.fb-card.wrong .fb-header { background: rgba(248,113,113,0.12); border-bottom: 1px solid rgba(248,113,113,0.2); }
+.fb-card.wrong .fb-verdict { color: var(--wrong); }
+
+.fb-body { padding: 16px; background: var(--surface2); border: 1px solid var(--border); border-top: none; }
+
+.fb-section { margin-bottom: 14px; }
+.fb-section:last-child { margin-bottom: 0; }
+.fb-section-label {
+  font-family: var(--font-m); font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+}
+.fb-section-label::before { content: ''; display: block; width: 12px; height: 1px; background: var(--border); }
+.fb-text { font-size: 13px; line-height: 1.8; color: var(--text-dim); }
+.fb-text strong { color: var(--text); font-weight: 600; }
+.fb-text em { color: var(--modifier); font-style: normal; font-family: var(--font-d); font-style: italic; }
+
+.fb-insight {
+  margin-top: 12px; padding: 12px 14px;
+  background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2);
+  border-radius: var(--r);
+}
+.fb-insight-label {
+  font-family: var(--font-m); font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--warn); margin-bottom: 6px;
+  display: flex; align-items: center; gap: 6px;
+}
+.fb-insight-label::before { content: '💡'; font-size: 12px; }
+.fb-insight-text { font-size: 12px; line-height: 1.8; color: var(--text-dim); }
+.fb-insight-text strong { color: var(--warn); font-weight: 600; }
+
+/* Continue btn */
+.fb-continue {
+  margin-top: 14px; width: 100%; padding: 10px;
+  font-family: var(--font-m); font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; background: var(--text); color: var(--bg);
+  border: none; border-radius: var(--r); cursor: pointer; transition: all 0.15s;
+}
+.fb-continue:hover { opacity: 0.85; }
+
+/* Summary screen */
+.summary-screen {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 28px 22px; gap: 16px;
+}
+.summary-title { font-family: var(--font-d); font-size: 20px; font-weight: 700; text-align: center; }
+.summary-score {
+  font-family: var(--font-m); font-size: 40px; font-weight: 700; color: var(--correct);
+  line-height: 1;
+}
+.summary-sub { font-size: 12px; color: var(--text-dim); text-align: center; line-height: 1.8; }
+.summary-insights { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.sum-insight-item {
+  padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--r); font-size: 12px; color: var(--text-dim); line-height: 1.6;
+}
+.sum-insight-item strong { color: var(--text); display: block; margin-bottom: 2px; font-size: 11px; letter-spacing: 0.5px; }
+.btn-restart {
+  font-family: var(--font-m); font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; background: var(--text); color: var(--bg);
+  border: none; border-radius: var(--r); cursor: pointer; padding: 10px 24px;
+  transition: all 0.15s; margin-top: 4px;
+}
+.btn-restart:hover { opacity: 0.85; }
+
+/* ══ TOOLTIP ══════════════════════════════ */
+.tooltip {
+  position: fixed; background: var(--surface2); border: 1px solid var(--border);
+  padding: 12px 16px; border-radius: var(--r); font-size: 12px; max-width: 280px;
+  z-index: 1000; pointer-events: none; opacity: 0; transition: opacity 0.15s;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.tooltip.show { opacity: 1; }
+.tt-role { font-family: var(--font-m); font-size: 9px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 5px; }
+.tt-phrase { font-family: var(--font-d); font-style: italic; font-size: 13px; margin-bottom: 4px; color: var(--text); }
+.tt-zh { font-size: 11px; color: var(--text-dim); margin-bottom: 5px; }
+.tt-tip { font-size: 10px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 7px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand">
+    <span class="brand-en">Sentence Explorer</span>
+    <span class="brand-zh">英语长句解析</span>
+  </div>
+  <div class="sent-tabs" id="sentTabs"></div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btnExplore" onclick="setMode('explore')">探索</button>
+    <button class="mode-btn" id="btnPractice" onclick="setMode('practice')">练习</button>
+  </div>
+</div>
+
+<!-- EXPLORE: stage banner -->
+<div class="stage-bar" id="stageBar">
+  <span class="stage-badge" id="stageBadge"></span>
+  <span class="stage-desc" id="stageDesc"></span>
+  <div class="stage-nav">
+    <div class="stage-dots" id="stageDots"></div>
+    <button class="sbn" id="btnPrev" onclick="prevStage()">← 上一步</button>
+    <button class="sbn primary" id="btnNext" onclick="nextStage()">下一步 →</button>
+  </div>
+</div>
+
+<!-- PRACTICE: question banner -->
+<div class="practice-bar" id="practiceBar" style="display:none;">
+  <div class="task-prompt">
+    <span class="q-label">当前任务 · Current Task</span>
+    <span class="q-text">点击句子中属于</span>
+    <span class="q-target" id="qTargetChip"></span>
+    <span class="q-text">的部分</span>
+  </div>
+  <div class="q-score">正确 <span id="scoreNum">0</span> / <span id="scoreTot">0</span></div>
+  <button class="btn-skip" onclick="skipQuestion()">跳过</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- Sentence zone (shared) -->
+  <div class="sentence-zone">
+    <div class="zone-label" id="zoneLabel">Interactive Sentence · 互动句子</div>
+    <div class="sentence" id="sentenceEl"></div>
+    <div class="translation" id="translationEl">
+      <span class="trans-tag">译</span>
+      <span class="trans-zh" id="transZhEl"></span>
+    </div>
+  </div>
+
+  <!-- Right panel: explore -->
+  <div class="right-panel" id="explorePanel">
+    <div class="legend-section">
+      <div class="section-title">颜色图例 · Legend</div>
+      <div class="legend-grid" id="legendGrid"></div>
+    </div>
+    <div class="info-section" id="infoSection">
+      <div class="info-card" id="infoDefault">
+        <div class="info-card-role" style="color:var(--text-dim)">提示 Hint</div>
+        <div class="info-card-zh">悬停高亮词组，查看语法说明。</div>
+        <div class="info-card-tip">Hover any colored phrase to explore its role.</div>
+      </div>
+    </div>
+    <div class="formula-section">
+      <div class="section-title">句型骨架 · Formula</div>
+      <div class="formula-text" id="formulaEl"></div>
+    </div>
+  </div>
+
+  <!-- Right panel: practice -->
+  <div class="right-panel" id="practicePanel" style="display:none;">
+    <div class="practice-panel">
+      <div class="progress-track">
+        <div class="progress-row">
+          <span class="progress-label">进度 Progress</span>
+          <span class="progress-count" id="progressCount">0 / 0</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="q-queue">
+        <div class="q-queue-label">问题列表 · Questions</div>
+        <div class="q-items" id="queueItems"></div>
+      </div>
+      <div class="feedback-zone" id="feedbackZone">
+        <div class="fb-waiting">
+          <div class="fb-waiting-icon">👆</div>
+          <div class="fb-waiting-text">点击句子中你认为是<br>目标成分的词组</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip">
+  <div class="tt-role" id="ttRole"></div>
+  <div class="tt-phrase" id="ttPhrase"></div>
+  <div class="tt-zh" id="ttZh"></div>
+  <div class="tt-tip" id="ttTip"></div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   TYPE META
+══════════════════════════════════════════════════════ */
+const TM = {
+  subject:  { label: "主语 Subject",          color: "var(--subject)",  bg: "var(--subject-bg)"  },
+  verb:     { label: "谓语 Verb",             color: "var(--verb)",     bg: "var(--verb-bg)"     },
+  object:   { label: "宾语 Object",           color: "var(--object)",   bg: "var(--object-bg)"   },
+  clause:   { label: "从句 Clause",           color: "var(--clause)",   bg: "var(--clause-bg)"   },
+  modifier: { label: "修饰语 Modifier",        color: "var(--modifier)", bg: "var(--modifier-bg)" },
+  prep:     { label: "介词短语 Prep. Phrase",  color: "var(--prep)",     bg: "var(--prep-bg)"     },
+  conj:     { label: "连词 Conjunction",       color: "var(--conj)",     bg: "var(--conj-bg)"     },
+};
+
+/* ══════════════════════════════════════════════════════
+   PRACTICE QUESTIONS — per sentence
+   Each question: { targetType, questionZh, questionEn }
+   Feedback: correctFeedback, wrongFeedback(wrongType), insight
+══════════════════════════════════════════════════════ */
+const PRACTICE_QUESTIONS = /* INJECT_PRACTICE_QUESTIONS */;
+
+/* ══════════════════════════════════════════════════════
+   SENTENCE DATA
+══════════════════════════════════════════════════════ */
+const SENTENCES = /* INJECT_SENTENCES */;
+
+/* ══════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════ */
+let mode = 'explore';   // 'explore' | 'practice'
+let curSent = 0;
+let curStage = 1;
+
+// Practice state
+let pQuestions = [];    // shuffled questions for current sentence
+let pCurrent = 0;       // current question index
+let pScore = 0;
+let pAnswered = false;  // waiting for answer or answered
+
+/* ══════════════════════════════════════════════════════
+   MODE SWITCH
+══════════════════════════════════════════════════════ */
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnExplore').classList.toggle('active', m === 'explore');
+  document.getElementById('btnPractice').classList.toggle('active', m === 'practice');
+  document.getElementById('stageBar').style.display     = m === 'explore' ? '' : 'none';
+  document.getElementById('practiceBar').style.display  = m === 'practice' ? '' : 'none';
+  document.getElementById('explorePanel').style.display = m === 'explore' ? '' : 'none';
+  document.getElementById('practicePanel').style.display = m === 'practice' ? '' : 'none';
+  document.getElementById('zoneLabel').textContent = m === 'explore'
+    ? 'Interactive Sentence · 互动句子'
+    : 'Click to Answer · 点击作答';
+  if (m === 'practice') initPractice();
+  else renderExplore();
+}
+
+/* ══════════════════════════════════════════════════════
+   EXPLORE MODE
+══════════════════════════════════════════════════════ */
+function renderExplore() {
+  renderTabs();
+  renderStageDots();
+  renderBanner();
+  renderExploreSentence();
+  renderLegend();
+  renderFormula();
+}
+
+function renderTabs() {
+  const el = document.getElementById('sentTabs');
+  el.innerHTML = '';
+  SENTENCES.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'sent-tab' + (i === curSent ? ' active' : '');
+    b.textContent = s.label;
+    b.onclick = () => {
+      curSent = i; curStage = 1;
+      if (mode === 'explore') renderExplore();
+      else { initPractice(); renderTabs(); }
+    };
+    el.appendChild(b);
+  });
+}
+
+function renderBanner() {
+  const s = SENTENCES[curSent], stg = s.stages[curStage - 1];
+  const badge = document.getElementById('stageBadge');
+  badge.className = 'stage-badge ' + stg.badge;
+  badge.textContent = stg.label;
+  document.getElementById('stageDesc').innerHTML = stg.desc;
+}
+
+function renderStageDots() {
+  const el = document.getElementById('stageDots');
+  el.innerHTML = '';
+  for (let i = 1; i <= 3; i++) {
+    const d = document.createElement('div');
+    d.className = 'stage-dot' + (i < curStage ? ' done' : '') + (i === curStage ? ' active' : '');
+    d.onclick = () => { curStage = i; renderExploreSentence(); renderBanner(); renderStageDots(); renderFormula(); };
+    el.appendChild(d);
+  }
+  document.getElementById('btnPrev').disabled = curStage === 1;
+  document.getElementById('btnNext').disabled = curStage === 3;
+}
+
+function renderExploreSentence() {
+  const s = SENTENCES[curSent];
+  const el = document.getElementById('sentenceEl');
+  el.innerHTML = '';
+  const visTypes = new Set();
+  s.tokens.forEach(tok => {
+    if (!tok.type) { el.appendChild(document.createTextNode(tok.text)); return; }
+    const span = document.createElement('span');
+    const vis = tok.stage <= curStage;
+    span.className = 'tok' + (tok.type ? ` t-${tok.type}` : '');
+    if (vis) {
+      span.classList.add('visible', 'colored');
+      visTypes.add(tok.type);
+      span.textContent = tok.text;
+      span.addEventListener('mouseenter', e => showExploreInfo(tok, e));
+      span.addEventListener('mousemove', moveTooltip);
+      span.addEventListener('mouseleave', hideTooltip);
+    } else {
+      span.classList.add('ghost');
+      span.textContent = tok.text.replace(/\S+/g, '···');
+    }
+    el.appendChild(span);
+  });
+  const tEl = document.getElementById('translationEl');
+  document.getElementById('transZhEl').textContent = s.translation;
+  curStage === 3 ? tEl.classList.add('show') : tEl.classList.remove('show');
+  renderLegend(visTypes);
+  resetInfoPanel();
+}
+
+function renderLegend(visTypes) {
+  const el = document.getElementById('legendGrid');
+  if (!el) return;
+  el.innerHTML = '';
+  Object.entries(TM).forEach(([key, meta]) => {
+    const item = document.createElement('div');
+    item.className = 'legend-item' + (!visTypes || visTypes.has(key) ? '' : ' inactive');
+    item.innerHTML = `<div class="legend-pip" style="background:${meta.color}"></div><span><strong>${meta.label.split(' ')[0]}</strong> ${meta.label.split(' ').slice(1).join(' ')}</span>`;
+    el.appendChild(item);
+  });
+}
+
+function renderFormula() {
+  const el = document.getElementById('formulaEl');
+  el.textContent = SENTENCES[curSent].formula;
+  curStage === 3 ? el.classList.add('show') : el.classList.remove('show');
+}
+
+function prevStage() { if (curStage > 1) { curStage--; renderExploreSentence(); renderBanner(); renderStageDots(); renderFormula(); } }
+function nextStage() { if (curStage < 3) { curStage++; renderExploreSentence(); renderBanner(); renderStageDots(); renderFormula(); } }
+
+function showExploreInfo(tok, e) {
+  const meta = TM[tok.type] || {};
+  const sec = document.getElementById('infoSection');
+  sec.innerHTML = `
+    <div class="info-card" style="border-left:3px solid ${meta.color || 'var(--border)'};">
+      <div class="info-card-role" style="color:${meta.color}">${tok.role || ''}</div>
+      <div class="info-card-phrase">${tok.en || tok.text}</div>
+      <div class="info-card-zh">${tok.zh || ''}</div>
+      <div class="info-card-tip">${tok.tip || ''}</div>
+    </div>`;
+  showTooltipData(tok, e);
+}
+
+function resetInfoPanel() {
+  const sec = document.getElementById('infoSection');
+  if (sec) sec.innerHTML = `<div class="info-card"><div class="info-card-role" style="color:var(--text-dim)">提示 Hint</div><div class="info-card-zh">悬停高亮词组，查看语法说明。</div><div class="info-card-tip">Hover any colored phrase to explore its role.</div></div>`;
+}
+
+/* ══════════════════════════════════════════════════════
+   PRACTICE MODE
+══════════════════════════════════════════════════════ */
+function initPractice() {
+  const qs = PRACTICE_QUESTIONS[curSent] || [];
+  pQuestions = [...qs]; // keep original order
+  pCurrent = 0;
+  pScore = 0;
+  pAnswered = false;
+  renderTabs();
+  renderPracticeUI();
+}
+
+function renderPracticeUI() {
+  renderQueue();
+  renderPracticeSentence();
+  renderScoreBar();
+  if (pCurrent >= pQuestions.length) {
+    renderSummary();
+  } else {
+    renderWaiting();
+    updateTaskBanner();
+  }
+}
+
+function updateTaskBanner() {
+  const q = pQuestions[pCurrent];
+  if (!q) return;
+  const meta = TM[q.targetType] || {};
+  const chip = document.getElementById('qTargetChip');
+  chip.style.background = meta.bg;
+  chip.style.color = meta.color;
+  chip.style.border = `1.5px solid ${meta.color}`;
+  chip.textContent = q.qZh + ' ' + q.qEn;
+  document.getElementById('scoreNum').textContent = pScore;
+  document.getElementById('scoreTot').textContent = pCurrent;
+}
+
+function renderScoreBar() {
+  const total = pQuestions.length;
+  const done = pCurrent;
+  document.getElementById('progressCount').textContent = `${done} / ${total}`;
+  document.getElementById('progressFill').style.width = total ? `${(done / total) * 100}%` : '0%';
+  document.getElementById('scoreNum').textContent = pScore;
+  document.getElementById('scoreTot').textContent = pCurrent;
+}
+
+function renderQueue() {
+  const el = document.getElementById('queueItems');
+  el.innerHTML = '';
+  pQuestions.forEach((q, i) => {
+    const meta = TM[q.targetType] || {};
+    const item = document.createElement('div');
+    let cls = 'q-item ';
+    if (i < pCurrent) cls += q._result === 'correct' ? 'done-correct' : 'done-wrong';
+    else if (i === pCurrent) cls += 'active';
+    else cls += 'upcoming';
+    item.className = cls;
+    const status = i < pCurrent ? (q._result === 'correct' ? '✓' : '✗') : '';
+    item.innerHTML = `
+      <span class="q-num">${i + 1}</span>
+      <span class="q-target-chip" style="color:${meta.color};border-color:${meta.color};background:${meta.bg}">${q.qZh}</span>
+      <span style="font-size:12px;color:var(--text-dim)">找出 ${q.qEn}</span>
+      <span class="q-status">${status}</span>`;
+    el.appendChild(item);
+  });
+}
+
+function renderPracticeSentence() {
+  const s = SENTENCES[curSent];
+  const el = document.getElementById('sentenceEl');
+  el.innerHTML = '';
+
+  document.getElementById('translationEl').classList.remove('show');
+
+  s.tokens.forEach((tok, idx) => {
+    if (!tok.type) { el.appendChild(document.createTextNode(tok.text)); return; }
+    const span = document.createElement('span');
+    span.className = 'tok practice-target';
+    span.dataset.idx = idx;
+    span.dataset.type = tok.type;
+    span.textContent = tok.text;
+    span.onclick = () => handlePracticeClick(span, tok);
+    el.appendChild(span);
+  });
+}
+
+function handlePracticeClick(span, tok) {
+  if (pAnswered) return;
+  if (pCurrent >= pQuestions.length) return;
+
+  const q = pQuestions[pCurrent];
+  pAnswered = true;
+  const isCorrect = tok.type === q.targetType;
+
+  // Visual feedback on clicked token
+  span.classList.remove('selected');
+  span.classList.add(isCorrect ? 'correct-reveal' : 'wrong-reveal');
+
+  if (isCorrect) {
+    pScore++;
+    q._result = 'correct';
+    renderCorrectFeedback(q, tok);
+  } else {
+    q._result = 'wrong';
+    // Also highlight the correct answer(s)
+    setTimeout(() => {
+      document.querySelectorAll('.tok.practice-target').forEach(s => {
+        if (s.dataset.type === q.targetType) s.classList.add('answer-reveal');
+      });
+    }, 400);
+    renderWrongFeedback(q, tok);
+  }
+}
+
+function renderCorrectFeedback(q, tok) {
+  const fb = document.getElementById('feedbackZone');
+  const meta = TM[q.targetType] || {};
+  fb.innerHTML = `
+    <div class="fb-card correct">
+      <div class="fb-header">
+        <span class="fb-icon">✓</span>
+        <span class="fb-verdict">回答正确！</span>
+      </div>
+      <div class="fb-body">
+        <div class="fb-section">
+          <div class="fb-section-label">为什么是${q.qZh}？</div>
+          <div class="fb-text">${q.correct.why}</div>
+        </div>
+        <div class="fb-insight">
+          <div class="fb-insight-label">学到了什么</div>
+          <div class="fb-insight-text">${q.correct.insight}</div>
+        </div>
+        <button class="fb-continue" onclick="advanceQuestion()">继续下一题 →</button>
+      </div>
+    </div>`;
+}
+
+function renderWrongFeedback(q, tok) {
+  const fb = document.getElementById('feedbackZone');
+  const wrongType = tok.type;
+  const confusion = (q.confusions && q.confusions[wrongType])
+    ? q.confusions[wrongType]
+    : `你选择的是 <strong>${TM[wrongType]?.label || wrongType}</strong>，而正确答案是 <strong>${TM[q.targetType]?.label}</strong>。`;
+
+  const meta = TM[q.targetType] || {};
+  fb.innerHTML = `
+    <div class="fb-card wrong">
+      <div class="fb-header">
+        <span class="fb-icon">✗</span>
+        <span class="fb-verdict">再想想 — 让我们看看哪里混淆了</span>
+      </div>
+      <div class="fb-body">
+        <div class="fb-section">
+          <div class="fb-section-label">你的思路在哪里分叉？</div>
+          <div class="fb-text">${confusion}</div>
+        </div>
+        <div class="fb-section">
+          <div class="fb-section-label">正确答案已高亮显示</div>
+          <div class="fb-text">句子中<strong style="color:${meta.color}">绿色高亮</strong>的部分就是 <strong>${q.qZh}（${q.qEn}）</strong>。<br><br>${q.correct.why}</div>
+        </div>
+        <div class="fb-insight">
+          <div class="fb-insight-label">学到了什么</div>
+          <div class="fb-insight-text">${q.correct.insight}</div>
+        </div>
+        <button class="fb-continue" onclick="advanceQuestion()">继续下一题 →</button>
+      </div>
+    </div>`;
+}
+
+function renderWaiting() {
+  const fb = document.getElementById('feedbackZone');
+  if (pCurrent >= pQuestions.length) return;
+  const q = pQuestions[pCurrent];
+  const meta = TM[q.targetType] || {};
+  fb.innerHTML = `
+    <div class="fb-waiting">
+      <div class="fb-waiting-icon">👆</div>
+      <div class="fb-waiting-text">在句子中点击你认为是<br><strong style="color:${meta.color}">${q.qZh}（${q.qEn}）</strong><br>的词组</div>
+    </div>`;
+}
+
+function advanceQuestion() {
+  pCurrent++;
+  pAnswered = false;
+  renderQueue();
+  renderScoreBar();
+  if (pCurrent >= pQuestions.length) {
+    renderSummary();
+    renderPracticeSentence(); // reset sentence to neutral
+  } else {
+    updateTaskBanner();
+    renderWaiting();
+    renderPracticeSentence();
+  }
+}
+
+function skipQuestion() {
+  if (pAnswered || pCurrent >= pQuestions.length) return;
+  pQuestions[pCurrent]._result = 'wrong';
+  // Show answer
+  const q = pQuestions[pCurrent];
+  document.querySelectorAll('.tok.practice-target').forEach(s => {
+    if (s.dataset.type === q.targetType) s.classList.add('answer-reveal');
+  });
+  pAnswered = true;
+  renderWrongFeedback(q, { type: 'skipped' });
+}
+
+function renderSummary() {
+  const total = pQuestions.length;
+  const pct = total ? Math.round((pScore / total) * 100) : 0;
+  const grade = pct >= 90 ? '🏆 出色' : pct >= 70 ? '👍 不错' : pct >= 50 ? '📚 继续' : '💪 加油';
+
+  // Collect wrong question insights
+  const wrongOnes = pQuestions.filter(q => q._result !== 'correct');
+
+  const insightHTML = wrongOnes.length > 0
+    ? wrongOnes.map(q => `
+        <div class="sum-insight-item">
+          <strong>⚠ ${q.qZh}（${q.qEn}）— 重点复习</strong>
+          ${q.correct.insight}
+        </div>`).join('')
+    : `<div class="sum-insight-item"><strong>✓ 全部答对！</strong>你已掌握本句的所有核心语法成分。可以切换到探索模式，悬停词组加深理解。</div>`;
+
+  const fb = document.getElementById('feedbackZone');
+  fb.innerHTML = `
+    <div class="summary-screen">
+      <div class="summary-title">${grade}</div>
+      <div class="summary-score">${pScore}/${total}</div>
+      <div class="summary-sub">正确率 ${pct}%<br>${wrongOnes.length === 0 ? '本句所有语法成分全部掌握！' : `还有 ${wrongOnes.length} 个知识点需要复习`}</div>
+      ${wrongOnes.length > 0 ? `<div class="section-title" style="align-self:flex-start;margin-top:8px;">本次重点回顾</div>` : ''}
+      <div class="summary-insights">${insightHTML}</div>
+      <button class="btn-restart" onclick="initPractice()">重新练习本句</button>
+    </div>`;
+
+  // Update banner
+  document.getElementById('practiceBar').style.display = 'none';
+}
+
+/* ══════════════════════════════════════════════════════
+   TOOLTIP
+══════════════════════════════════════════════════════ */
+const tooltip = document.getElementById('tooltip');
+
+function showTooltipData(tok, e) {
+  const meta = TM[tok.type] || {};
+  document.getElementById('ttRole').style.color = meta.color || 'var(--text)';
+  document.getElementById('ttRole').textContent = tok.role || '';
+  document.getElementById('ttPhrase').textContent = tok.en || tok.text;
+  document.getElementById('ttZh').textContent = tok.zh || '';
+  document.getElementById('ttTip').textContent = tok.tip || '';
+  tooltip.classList.add('show');
+  positionTooltip(e);
+}
+
+function moveTooltip(e) { positionTooltip(e); }
+function hideTooltip()  { tooltip.classList.remove('show'); }
+
+function positionTooltip(e) {
+  const x = e.clientX + 16, y = e.clientY + 16;
+  const tw = tooltip.offsetWidth || 250, th = tooltip.offsetHeight || 100;
+  tooltip.style.left = (x + tw > window.innerWidth  ? x - tw - 32 : x) + 'px';
+  tooltip.style.top  = (y + th > window.innerHeight ? y - th - 32 : y) + 'px';
+}
+
+/* ══════════════════════════════════════════════════════
+   KEYBOARD
+══════════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (mode === 'explore') {
+    if (e.key === 'ArrowRight') nextStage();
+    if (e.key === 'ArrowLeft')  prevStage();
+  }
+  if (e.key >= '1' && e.key <= '4') {
+    curSent = parseInt(e.key) - 1;
+    curStage = 1;
+    if (mode === 'explore') renderExplore();
+    else { initPractice(); renderTabs(); }
+  }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    setMode(mode === 'explore' ? 'practice' : 'explore');
+  }
+});
+
+/* ══════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════ */
+renderLegend(new Set());
+renderExplore();
+</script>
+</body>
+</html>

@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阅读结构训练器</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;1,8..60,300&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f0e8;--bg2:#ece6da;--bg3:#ddd6c8;
+  --ink:#1a1714;--ink2:#4a4540;--ink3:#9a9088;
+  --rule:#d0c8bc;--white:#fdfaf5;
+  /* sentence-level */
+  --c-bg:    #2271b3; --k-bg:    #d6eaf8;
+  --c-claim: #1e8449; --k-claim: #d0f0dc;
+  --c-ev:    #6c3aab; --k-ev:    #e8daf8;
+  --c-qual:  #b7770d; --k-qual:  #fdebd0;
+  --c-mini:  #148a7a; --k-mini:  #cdf0ea;
+  --c-def:   #8b4513; --k-def:   #f5e6d8;
+  /* paragraph-level */
+  --c-p-intro:   #1a5276; --k-p-intro:   #d6eaf8;
+  --c-p-develop: #145a32; --k-p-develop: #d0f0dc;
+  --c-p-complex: #6b2f8a; --k-p-complex: #e8daf8;
+  --c-p-synth:   #0e6655; --k-p-synth:   #cdf0ea;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Source Serif 4',Georgia,serif;background:var(--bg);color:var(--ink);font-size:15px}
+
+/* SHELL */
+.shell{display:grid;grid-template-rows:52px 1fr;height:100vh}
+
+/* TOPBAR */
+.topbar{background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 1.5rem;gap:1rem}
+.logo{font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--bg);font-weight:400}
+.logo em{font-style:italic;color:#c8b48a}
+.top-right{display:flex;align-items:center;gap:10px}
+.mode-toggle{display:flex;border:1px solid #3a3530;border-radius:3px;overflow:hidden}
+.mode-btn{padding:4px 12px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:transparent;color:#6a6058;border:none;cursor:pointer;transition:all .15s}
+.mode-btn.active{background:#3a3530;color:var(--bg)}
+.topbar-hint{font-family:'DM Mono',monospace;font-size:10px;color:#5a5450;letter-spacing:.03em}
+
+/* BODY */
+.body-grid{display:grid;grid-template-columns:1fr 360px;overflow:hidden;height:100%}
+
+/* LEFT: READING */
+.reading-pane{overflow-y:auto;background:var(--white);border-right:1px solid var(--rule);padding:2rem 2.5rem 3rem;position:relative}
+.passage-eyebrow{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:.3rem}
+.passage-h{font-family:'DM Serif Display',serif;font-size:1.45rem;font-weight:400;line-height:1.2;color:var(--ink);margin-bottom:.3rem}
+.passage-sub{font-size:12px;color:var(--ink3);font-style:italic;margin-bottom:1.5rem}
+.divider{height:1px;background:var(--rule);margin-bottom:1.75rem}
+
+/* paragraph wrappers */
+.para-wrap{position:relative;margin-bottom:1.5rem;padding-left:1.5rem;border-left:3px solid transparent;border-radius:0 4px 4px 0;transition:border-left-color .2s}
+.para-wrap:hover{border-left-color:var(--rule)}
+.para-wrap.has-role{border-left-color:var(--rule)}
+.para-num{position:absolute;left:-1.5rem;top:4px;font-family:'DM Mono',monospace;font-size:9px;color:var(--ink3);letter-spacing:.06em;transform:translateX(-6px)}
+.para-wrap p{font-size:15.5px;line-height:1.9;color:var(--ink);font-weight:300}
+.para-role-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-top:6px;padding:2px 10px;border-radius:99px;
+  font-family:'DM Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.04em;
+  cursor:pointer;transition:opacity .15s;opacity:.8
+}
+.para-role-badge:hover{opacity:1}
+.para-role-btn{
+  font-size:9px;background:transparent;border:none;cursor:pointer;
+  margin-left:4px;color:inherit;opacity:.6;
+}
+.para-role-btn:hover{opacity:1}
+
+/* sentence highlights */
+mark{border-radius:2px;padding:1px 3px;cursor:pointer;transition:opacity .15s;position:relative}
+mark:hover{opacity:.8}
+mark[data-sl="bg"]    {background:var(--k-bg);   color:var(--c-bg)}
+mark[data-sl="claim"] {background:var(--k-claim);color:var(--c-claim)}
+mark[data-sl="ev"]    {background:var(--k-ev);   color:var(--c-ev)}
+mark[data-sl="qual"]  {background:var(--k-qual); color:var(--c-qual)}
+mark[data-sl="mini"]  {background:var(--k-mini); color:var(--c-mini)}
+mark[data-sl="def"]   {background:var(--k-def);  color:var(--c-def)}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--rule)}
+.tab-btn{flex:1;padding:9px 2px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);background:transparent;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.tab-btn.active{color:var(--ink);background:var(--bg);border-bottom-color:var(--ink)}
+.tab-panel{display:none;flex:1;overflow-y:auto;padding:1rem}
+.tab-panel.active{display:block}
+.panel-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:.75rem;padding-bottom:.4rem;border-bottom:1px solid var(--rule)}
+.empty-msg{font-size:13px;color:var(--ink3);font-style:italic;line-height:1.7}
+
+/* HIGHLIGHT CARDS */
+.hi-card{margin-bottom:8px;border-radius:5px;overflow:hidden;border:1px solid var(--rule);background:var(--white);animation:sIn .18s ease}
+@keyframes sIn{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:translateX(0)}}
+.hi-head{display:flex;align-items:center;gap:6px;padding:5px 10px;border-bottom:1px solid var(--rule)}
+.hi-chip{font-family:'DM Mono',monospace;font-size:9px;font-weight:500;padding:2px 7px;border-radius:2px;letter-spacing:.04em}
+.hi-lname{font-size:11px;color:var(--ink3);font-family:'DM Mono',monospace}
+.hi-del{margin-left:auto;background:transparent;border:none;cursor:pointer;color:var(--ink3);font-size:14px;line-height:1;padding:0 3px}
+.hi-del:hover{color:#b03025}
+.hi-quote{padding:6px 10px;font-size:12px;line-height:1.6;color:var(--ink2);font-style:italic;border-bottom:1px solid var(--bg2)}
+.hi-meta{padding:5px 10px;display:flex;flex-direction:column;gap:3px}
+.hi-reason-row{font-size:11px;color:var(--ink3);font-family:'DM Mono',monospace}
+.hi-reason-val{font-style:italic;font-family:'Source Serif 4',serif;font-size:12px;color:var(--ink2)}
+.hi-chunk-row{display:flex;align-items:center;gap:6px;margin-top:3px}
+.hi-chunk-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.hi-chunk-val{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;color:var(--ink);background:var(--bg2);padding:2px 8px;border-radius:2px}
+
+/* STRUCTURE MAP */
+.map-controls{display:flex;gap:6px;margin-bottom:.75rem;align-items:center}
+.view-toggle{display:flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+.view-btn{flex:1;padding:4px 8px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.04em;text-transform:uppercase;background:transparent;color:var(--ink3);border:none;cursor:pointer;transition:all .15s}
+.view-btn.active{background:var(--ink);color:var(--bg)}
+
+/* COMPARE PANEL */
+.compare-toggle{display:flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden;margin-bottom:1rem}
+.cmp-btn{flex:1;padding:5px 6px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.04em;text-transform:uppercase;background:transparent;color:var(--ink3);border:none;cursor:pointer;transition:all .15s}
+.cmp-btn.active{background:var(--ink2);color:var(--bg)}
+
+.cmp-section{margin-bottom:1rem}
+.cmp-title{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:.5rem}
+.cmp-row{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--bg2)}
+.cmp-row:last-child{border-bottom:none}
+.cmp-para{font-family:'DM Mono',monospace;font-size:9px;color:var(--ink3);min-width:14px;margin-top:3px}
+.cmp-stack{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.cmp-chip{font-family:'DM Mono',monospace;font-size:9px;font-weight:500;padding:2px 7px;border-radius:2px}
+.cmp-chunk{font-size:10px;color:var(--ink2);font-style:italic;padding:2px 0}
+.diff-note{font-size:11px;color:#b03025;padding:4px 8px;background:#fdf3f2;border-radius:3px;border-left:2px solid #b03025;margin-top:4px;line-height:1.5}
+.diff-note.ok{color:#1e8449;background:#f0faf4;border-left-color:#1e8449}
+
+/* LABEL BOUNDARY CARD */
+.boundary-card{
+  border:1px solid var(--rule);border-radius:5px;overflow:hidden;
+  margin-bottom:10px;background:var(--white)
+}
+.bc-head{padding:8px 12px;background:var(--bg2);font-family:'DM Mono',monospace;font-size:10px;color:var(--ink2);border-bottom:1px solid var(--rule)}
+.bc-col{padding:10px 12px}
+.bc-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;font-weight:500}
+.bc-desc{font-size:12px;line-height:1.6;color:var(--ink2)}
+.bc-eg{font-size:11px;font-style:italic;color:var(--ink3);margin-top:4px;padding:5px 8px;background:var(--bg);border-radius:3px;border-left:2px solid var(--rule)}
+.bc-sep{height:1px;background:var(--rule)}
+.bc-why{padding:8px 12px;font-size:11px;color:var(--ink2);line-height:1.6;border-top:1px solid var(--rule)}
+.bc-why-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+
+/* BOTTOM BAR */
+.bottom-bar{padding:.75rem 1rem;border-top:1px solid var(--rule);background:var(--bg2);display:flex;flex-direction:column;gap:7px}
+.count-row{display:flex;align-items:center;justify-content:space-between}
+.count-txt{font-family:'DM Mono',monospace;font-size:11px;color:var(--ink3)}
+.count-txt strong{color:var(--ink)}
+.action-btn{width:100%;padding:10px;border:none;border-radius:3px;cursor:pointer;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:500;transition:all .2s}
+.action-btn.primary{background:var(--ink);color:var(--bg)}
+.action-btn.primary:hover:not(:disabled){background:var(--ink2)}
+.action-btn.primary:disabled{background:var(--bg3);color:var(--ink3);cursor:not-allowed}
+.action-btn.secondary{background:transparent;color:var(--ink3);border:1px solid var(--rule)}
+.action-btn.secondary:hover{background:var(--bg3)}
+
+/* BUBBLE */
+.bubble{position:fixed;z-index:9999;background:var(--ink);border-radius:10px;padding:10px;display:none;flex-direction:column;gap:8px;box-shadow:0 8px 32px rgba(0,0,0,.45);width:310px}
+.bubble.open{display:flex}
+.bubble-step-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#5a5450;margin-bottom:2px}
+.bubble-labels{display:flex;flex-wrap:wrap;gap:5px}
+.bubble-lbtn{padding:5px 10px;border-radius:3px;border:none;cursor:pointer;font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.04em;transition:all .12s;white-space:nowrap}
+.bubble-lbtn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.bubble-lbtn.selected{outline:2px solid white;outline-offset:1px}
+.bubble-sep{height:1px;background:#2e2a26}
+.bubble-reason-section{display:flex;flex-direction:column;gap:6px}
+.reason-chips{display:flex;flex-wrap:wrap;gap:4px}
+.reason-chip{padding:3px 9px;border-radius:99px;border:1px solid #3a3530;font-family:'DM Mono',monospace;font-size:9px;color:#8a8480;cursor:pointer;background:transparent;transition:all .15s}
+.reason-chip:hover,.reason-chip.active{background:#3a3530;color:var(--bg);border-color:#3a3530}
+.bubble-input{background:#2a2520;border:1px solid #3a3530;border-radius:4px;padding:5px 8px;font-family:'Source Serif 4',serif;font-size:12px;color:#c8c0b8;resize:none;width:100%;line-height:1.5;font-style:italic}
+.bubble-input::placeholder{color:#4a4540}
+.bubble-input:focus{outline:none;border-color:#5a5450}
+.chunk-section{display:flex;flex-direction:column;gap:5px}
+.chunk-label-txt{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#5a5450}
+.chunk-input{background:#2a2520;border:1px solid #3a3530;border-radius:4px;padding:5px 8px;font-family:'DM Mono',monospace;font-size:11px;color:#c8c0b8;width:100%;letter-spacing:.02em}
+.chunk-input::placeholder{color:#4a4540}
+.chunk-input:focus{outline:none;border-color:#5a5450}
+.bubble-actions{display:flex;justify-content:space-between;align-items:center}
+.bubble-confirm{padding:5px 14px;border-radius:3px;border:none;background:var(--bg);color:var(--ink);font-family:'DM Mono',monospace;font-size:10px;font-weight:500;cursor:pointer;transition:all .15s;letter-spacing:.04em}
+.bubble-confirm:hover{background:#e8e3db}
+.bubble-cancel{background:transparent;border:none;cursor:pointer;font-family:'DM Mono',monospace;font-size:10px;color:#4a4540;padding:4px 8px}
+.bubble-cancel:hover{color:#8a8480}
+
+/* LEGEND */
+.legend-section{margin-bottom:1rem}
+.legend-sub{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:.5rem;padding-bottom:.3rem;border-bottom:1px solid var(--rule)}
+.legend-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:.5rem}
+.legend-item{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:3px;background:var(--white);border:1px solid var(--rule)}
+.legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.legend-name{font-family:'DM Mono',monospace;font-size:9px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:1rem">
+    <div class="logo">阅读 <em>结构</em> 训练器</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn-student" onclick="setMode('student')">学生模式</button>
+      <button class="mode-btn" id="btn-teacher" onclick="setMode('teacher')">教师模式</button>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="topbar-hint">选中文字 → 打标签 → 压缩 → 对比结构</div>
+  </div>
+</div>
+
+<div class="body-grid">
+<!-- LEFT -->
+<div class="reading-pane" id="reading-pane">
+  <div class="passage-eyebrow">学术议论文 · GRE 阅读练习</div>
+  <div class="passage-h">The Internet, Knowledge Access,<br>and the Future of Education</div>
+  <div class="passage-sub">改编自一篇关于教育技术的学术文章</div>
+  <div class="divider"></div>
+  <div id="passage-body"></div>
+</div>
+
+<!-- RIGHT -->
+<div class="sidebar">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('highlights')">我的标注</button>
+    <button class="tab-btn" onclick="switchTab('compare')">结构对比</button>
+    <button class="tab-btn" onclick="switchTab('skeleton')">文章骨架</button>
+    <button class="tab-btn" onclick="switchTab('legend')">标签说明</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-highlights">
+    <div class="panel-label">我的句子标注</div>
+    <div id="highlights-list"><p class="empty-msg">在左侧选中文字，给它打上句子角色标签，并压缩成关键词组。</p></div>
+  </div>
+
+  <div class="tab-panel" id="tab-compare">
+    <div class="panel-label">结构对比</div>
+    <div class="compare-toggle">
+      <button class="cmp-btn active" id="cmp-mine" onclick="setCmpView('mine')">我的结构</button>
+      <button class="cmp-btn" id="cmp-ref" onclick="setCmpView('ref')">参考答案</button>
+      <button class="cmp-btn" id="cmp-diff" onclick="setCmpView('diff')">差距分析</button>
+    </div>
+    <div id="compare-body"><p class="empty-msg">先完成标注，再来对比你的结构与参考答案之间的差距。</p></div>
+  </div>
+
+  <div class="tab-panel" id="tab-skeleton">
+    <div class="panel-label">文章骨架</div>
+    <p class="empty-msg" id="skeleton-empty" style="margin-bottom:.75rem">你压缩的关键词组会在这里构成文章的论证骨架。</p>
+    <div id="skeleton-body"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-legend">
+    <div class="panel-label">标签说明</div>
+    <div class="legend-section">
+      <div class="legend-sub">句子级角色</div>
+      <div class="legend-grid" id="sl-legend"></div>
+    </div>
+    <div class="legend-section">
+      <div class="legend-sub">段落级角色（自动推断）</div>
+      <div class="legend-grid" id="pl-legend"></div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="count-row">
+      <span class="count-txt"><strong id="cnt">0</strong> 条标注</span>
+      <span class="count-txt" id="mode-txt">学生模式</span>
+    </div>
+    <button class="action-btn primary" id="action-btn" onclick="onAction()" disabled>查看结构对比 →</button>
+    <button class="action-btn secondary" id="reset-btn" onclick="resetAll()" style="display:none">↺ 清空重来</button>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- BUBBLE -->
+<div class="bubble" id="bubble">
+  <div>
+    <div class="bubble-step-label">① 这句话的角色是？</div>
+    <div class="bubble-labels" id="bubble-labels"></div>
+  </div>
+  <div class="bubble-sep" id="bsep1" style="display:none"></div>
+  <div class="bubble-reason-section" id="bstep2" style="display:none">
+    <div class="bubble-step-label">② 为什么这样判断？</div>
+    <div class="reason-chips" id="reason-chips"></div>
+    <textarea class="bubble-input" id="bubble-reason" rows="2" placeholder="例：用了 'however' 转折，引入限制条件…"></textarea>
+  </div>
+  <div class="bubble-sep" id="bsep2" style="display:none"></div>
+  <div class="chunk-section" id="bstep3" style="display:none">
+    <div class="chunk-label-txt">③ 压缩成关键词组（2–5个词）</div>
+    <input class="chunk-input" id="bubble-chunk" type="text" placeholder="例：肯尼亚学生案例">
+  </div>
+  <div class="bubble-sep" id="bsep3" style="display:none"></div>
+  <div class="bubble-actions" id="bactions" style="display:none">
+    <button class="bubble-cancel" onclick="closeBubble()">取消</button>
+    <button class="bubble-confirm" id="bubble-confirm" onclick="confirmAnnotation()">添加标注 →</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════ */
+const SL = [ // sentence-level labels
+  {id:'bg',    name:'背景铺垫',   short:'BG',       color:'#2271b3',bg:'#d6eaf8'},
+  {id:'claim', name:'核心论点',   short:'CLAIM',     color:'#1e8449',bg:'#d0f0dc'},
+  {id:'ev',    name:'论据证据',   short:'EVIDENCE',  color:'#6c3aab',bg:'#e8daf8'},
+  {id:'qual',  name:'限定转折',   short:'QUAL',      color:'#b7770d',bg:'#fdebd0'},
+  {id:'mini',  name:'段落小结',   short:'MINI-CLOSE',color:'#148a7a',bg:'#cdf0ea'},
+  {id:'def',   name:'概念定义',   short:'DEFINE',    color:'#8b4513',bg:'#f5e6d8'},
+];
+
+const PL = [ // paragraph-level (auto-inferred from sentence labels)
+  {id:'p-intro',   name:'引入话题',    short:'P-引入',   color:'#1a5276',bg:'#d6eaf8'},
+  {id:'p-claim',   name:'提出论点',    short:'P-论点',   color:'#145a32',bg:'#d0f0dc'},
+  {id:'p-develop', name:'展开支撑',    short:'P-支撑',   color:'#4a235a',bg:'#e8daf8'},
+  {id:'p-complex', name:'引入反驳',    short:'P-反驳',   color:'#6b3010',bg:'#fdebd0'},
+  {id:'p-synth',   name:'综合收尾',    short:'P-收尾',   color:'#0e6655',bg:'#cdf0ea'},
+];
+
+const PARAGRAPHS = /* INJECT_PARAGRAPHS */;
+
+const REASON_CHIPS={
+  bg:   ['提供历史背景', '描述此前状态', '交代语境/场景', '用了"before / previously"'],
+  claim:['表达作者立场', '用了"suggests / argues"', '提出宽泛主张', '是全文核心论点'],
+  ev:   ['给出具体案例', '引用了某项研究', '提供数据支撑', '真实世界的例子'],
+  qual: ['用了"however / yet / but"', '限定或削弱论点', '引入例外或注意事项', '方向发生转折'],
+  mini: ['对本段做小结', '重申本段要点', '用了"therefore / thus"', '得出局部推论'],
+  def:  ['解释了某个术语', '用了"refers to / means"', '给出技术性定义', '澄清概念含义'],
+};
+
+// Sentence-level answer key: [paraId, snippet, sl, reason]
+const SL_KEY = /* INJECT_SL_KEY */;
+
+// Label boundary explanations: what each label looks like vs. common confusions
+const LABEL_BOUNDS={
+  bg:{
+    desc:'提供历史背景、语境铺垫或概念说明——告诉读者"论证开始前我们在哪里"，本身不表达立场。',
+    eg:'例："Before the internet, people relied on libraries…"（互联网出现之前，人们只能依赖图书馆……）',
+    confusions:{
+      claim:'背景铺垫不论证、不断言——它只是搭舞台。如果这句话在表达立场，它就是核心论点（CLAIM）。',
+      ev:'背景是语境，不是证据。论据证据（EVIDENCE）是用来支撑某个论点的具体数据或案例。',
+    }
+  },
+  claim:{
+    desc:'表达或暗示作者认为正确的观点——通常是一个宽泛断言，后续文本都在为它提供支撑。',
+    eg:'例："This democratization carries profound implications for education."（这一知识民主化对教育有深远影响。）',
+    confusions:{
+      bg:'核心论点表达立场；背景铺垫提供中性语境。判断方法：这句话有争议吗？',
+      mini:'段落小结（MINI-CLOSE）只是段内的局部收尾，不是全文的核心论点。',
+    }
+  },
+  ev:{
+    desc:'用来支撑某个已提出论点的具体案例、研究或数据——属于支撑性材料，不自己表达立场。',
+    eg:'例："A Stanford study found that students struggle to evaluate sources."（斯坦福研究发现学生难以辨别信息来源可信度。）',
+    confusions:{
+      claim:'论据不论证，它举例或证明。如果这句话太具体、无法单独成为一个论点，它就是证据。',
+      bg:'论据是在支撑某件事，而不只是提供语境。判断：它是在"证明一个观点"吗？',
+    }
+  },
+  qual:{
+    desc:'对某个论点进行复杂化、限定或反驳——常见信号词："however""yet""but""not without"。',
+    eg:'例："However, unlimited access is not without its drawbacks."（然而，无限制的信息获取并非没有缺陷。）',
+    confusions:{
+      claim:'限定转折是在回应已有论点；它本身不构成全文的主要立场。',
+      mini:'段落小结是正向收尾；限定转折是引入新的张力，方向相反。',
+    }
+  },
+  mini:{
+    desc:'段落内部的局部结论——对刚才所说的内容做总结或推论，作用域仅限于本段。',
+    eg:'例："Therefore, the teacher\'s role became largely irreplaceable."（因此，教师的角色变得不可或缺。）',
+    confusions:{
+      claim:'段落小结只管本段；核心论点（CLAIM）是全文级别的论点。',
+      qual:'小结是一种"解决"；限定转折是引入新问题，二者方向相反。',
+    }
+  },
+  def:{
+    desc:'明确解释或澄清某个术语的含义——不在论证，只是说明这个词是什么意思。',
+    eg:'例："Digital literacy refers to the ability to evaluate online information critically."（数字素养是指批判性评估网络信息的能力。）',
+    confusions:{
+      bg:'定义在技术上是精确的；背景铺垫是更宽泛的情境交代。',
+      claim:'定义是中性的；核心论点表达一个可以被质疑的立场。',
+    }
+  },
+};
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let highlights=[], nextId=0;
+let selRange=null, selText='', selParaId=null, pendingLabel=null;
+let currentMode='student';
+let currentView='tree';
+let cmpView='mine';
+let checked=false;
+
+const SLmap=id=>SL.find(l=>l.id===id);
+const PLmap=id=>PL.find(l=>l.id===id);
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+function initPassage(){
+  const body=document.getElementById('passage-body');
+  PARAGRAPHS.forEach(p=>{
+    const wrap=document.createElement('div');
+    wrap.className='para-wrap';
+    wrap.id='para-'+p.id;
+    wrap.dataset.paraid=p.id;
+    const num=document.createElement('span');
+    num.className='para-num';
+    num.textContent='¶'+(p.id+1);
+    const para=document.createElement('p');
+    para.textContent=p.text;
+    para.dataset.paraid=p.id;
+    wrap.appendChild(num);
+    wrap.appendChild(para);
+    body.appendChild(wrap);
+  });
+}
+
+function initLegend(){
+  const slDescs={bg:'交代背景语境',claim:'提出核心论点',ev:'提供论据证据',qual:'限定或转折',mini:'段落局部收尾',def:'解释概念定义'};
+  const slg=document.getElementById('sl-legend');
+  SL.forEach(l=>{slg.innerHTML+=`<div class="legend-item"><div class="legend-dot" style="background:${l.bg};border:1.5px solid ${l.color}"></div><span class="legend-name" style="color:${l.color}">${l.short}<br><span style="font-weight:400;opacity:.8">${l.name}</span></span></div>`;});
+  const plg=document.getElementById('pl-legend');
+  PL.forEach(l=>{plg.innerHTML+=`<div class="legend-item"><div class="legend-dot" style="background:${l.bg};border:1.5px solid ${l.color}"></div><span class="legend-name" style="color:${l.color}">${l.short}<br><span style="font-weight:400;opacity:.8">${l.name}</span></span></div>`;});
+}
+
+function initBubble(){
+  const wrap=document.getElementById('bubble-labels');
+  SL.forEach(l=>{
+    const btn=document.createElement('button');
+    btn.className='bubble-lbtn';
+    btn.style.background=l.bg; btn.style.color=l.color;
+    btn.textContent=l.short;
+    btn.onclick=()=>selectBubbleLabel(l.id);
+    wrap.appendChild(btn);
+  });
+}
+
+/* ══════════════════════════════════════════════
+   MODE
+══════════════════════════════════════════════ */
+function setMode(m){
+  currentMode=m;
+  document.getElementById('btn-student').classList.toggle('active',m==='student');
+  document.getElementById('btn-teacher').classList.toggle('active',m==='teacher');
+  document.getElementById('mode-txt').textContent=m==='student'?'学生模式':'教师模式';
+  updateProgress();
+}
+
+/* ══════════════════════════════════════════════
+   SELECTION
+══════════════════════════════════════════════ */
+document.getElementById('passage-body').addEventListener('mouseup',onSel);
+function onSel(){
+  setTimeout(()=>{
+    const sel=window.getSelection();
+    if(!sel||sel.isCollapsed)return;
+    const text=sel.toString().trim();
+    if(text.length<5)return;
+    const range=sel.getRangeAt(0);
+    const body=document.getElementById('passage-body');
+    if(!body.contains(range.commonAncestorContainer))return;
+    // find paragraph id
+    let node=range.startContainer;
+    while(node&&!node.dataset?.paraid)node=node.parentNode;
+    selParaId=node?parseInt(node.dataset.paraid):null;
+    selText=text; selRange=range.cloneRange();
+    const rect=range.getBoundingClientRect();
+    openBubble(rect.left+rect.width/2, rect.top+window.scrollY-2);
+  },20);
+}
+
+/* ══════════════════════════════════════════════
+   BUBBLE
+══════════════════════════════════════════════ */
+function openBubble(cx,topY){
+  pendingLabel=null;
+  ['bsep1','bsep2','bsep3','bstep2','bstep3','bactions'].forEach(id=>{document.getElementById(id).style.display='none';});
+  document.querySelectorAll('.bubble-lbtn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('bubble-reason').value='';
+  document.getElementById('bubble-chunk').value='';
+  document.querySelectorAll('.reason-chip').forEach(c=>c.classList.remove('active'));
+  const b=document.getElementById('bubble');
+  b.classList.add('open');
+  const bw=310;
+  let left=cx-bw/2;
+  if(left<8)left=8;
+  if(left+bw>window.innerWidth-8)left=window.innerWidth-bw-8;
+  b.style.left=left+'px';
+  b.style.top=Math.max(8,(topY-60))+'px';
+}
+
+function selectBubbleLabel(id){
+  pendingLabel=id;
+  document.querySelectorAll('.bubble-lbtn').forEach(b=>b.classList.remove('selected'));
+  const all=document.querySelectorAll('.bubble-lbtn');
+  SL.forEach((l,i)=>{if(l.id===id)all[i].classList.add('selected');});
+  // populate reason chips
+  const chips=document.getElementById('reason-chips');
+  chips.innerHTML='';
+  (REASON_CHIPS[id]||[]).forEach(r=>{
+    const btn=document.createElement('button');
+    btn.className='reason-chip'; btn.textContent=r;
+    btn.onclick=()=>{
+      document.querySelectorAll('.reason-chip').forEach(c=>c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('bubble-reason').value=r;
+    };
+    chips.appendChild(btn);
+  });
+  ['bsep1','bstep2','bsep2','bstep3','bsep3','bactions'].forEach(id=>{document.getElementById(id).style.display='block';});
+  // reposition
+  const b=document.getElementById('bubble');
+  const bh=b.scrollHeight;
+  const curTop=parseInt(b.style.top)||100;
+  b.style.top=Math.max(8,curTop-100)+'px';
+}
+
+function closeBubble(){
+  document.getElementById('bubble').classList.remove('open');
+  window.getSelection()?.removeAllRanges();
+  selRange=null; selText=''; selParaId=null; pendingLabel=null;
+}
+
+document.addEventListener('mousedown',e=>{
+  if(!document.getElementById('bubble').contains(e.target))closeBubble();
+});
+
+function confirmAnnotation(){
+  if(!selRange||!selText||!pendingLabel)return;
+  const reason=document.getElementById('bubble-reason').value.trim();
+  const chunk=document.getElementById('bubble-chunk').value.trim();
+  const mark=document.createElement('mark');
+  mark.dataset.sl=pendingLabel;
+  mark.dataset.hid=nextId;
+  try{selRange.surroundContents(mark);}catch(e){closeBubble();return;}
+  mark.addEventListener('click',()=>removeHighlight(parseInt(mark.dataset.hid)));
+  const id=nextId++;
+  highlights.push({id, paraId:selParaId, text:selText, label:pendingLabel, reason, chunk, markEl:mark});
+  window.getSelection()?.removeAllRanges();
+  selRange=null; selText=''; pendingLabel=null;
+  closeBubble();
+  updateProgress(); renderHighlightsList(); renderSkeleton(); renderParaRoles();
+}
+
+/* ══════════════════════════════════════════════
+   PARAGRAPH ROLES (auto-infer from sentence labels)
+══════════════════════════════════════════════ */
+const PL_INFERENCE_RULES=[
+  // if para has 'bg' → p-intro
+  // if has 'claim' (and first para with it) → p-claim
+  // if has 'ev' and 'claim' → p-develop
+  // if has 'qual' → p-complex
+  // if has 'mini' and index >= 4 → p-synth
+];
+
+function inferParaRole(paraId){
+  const ph=highlights.filter(h=>h.paraId===paraId).map(h=>h.label);
+  if(!ph.length)return null;
+  if(ph.includes('mini')&&paraId>=4)return PLmap('p-synth');
+  if(ph.includes('qual'))return PLmap('p-complex');
+  if(ph.includes('ev')&&ph.includes('claim'))return PLmap('p-develop');
+  if(ph.includes('claim'))return PLmap('p-claim');
+  if(ph.includes('bg'))return PLmap('p-intro');
+  if(ph.includes('ev'))return PLmap('p-develop');
+  return null;
+}
+
+function renderParaRoles(){
+  PARAGRAPHS.forEach(p=>{
+    const wrap=document.getElementById('para-'+p.id);
+    if(!wrap)return;
+    let badge=wrap.querySelector('.para-role-badge');
+    const role=inferParaRole(p.id);
+    if(!role){if(badge)badge.remove();return;}
+    if(!badge){
+      badge=document.createElement('div');
+      badge.className='para-role-badge';
+      badge.title='段落级角色（根据你的句子标注自动推断）';
+      wrap.appendChild(badge);
+    }
+    badge.style.background=role.bg;
+    badge.style.color=role.color;
+    badge.innerHTML=`<span>¶ 段落角色：${role.name}</span>`;
+  });
+}
+
+/* ══════════════════════════════════════════════
+   HIGHLIGHTS LIST
+══════════════════════════════════════════════ */
+function renderHighlightsList(){
+  const list=document.getElementById('highlights-list');
+  if(!highlights.length){list.innerHTML='<p class="empty-msg">在左侧选中文字，给它打上句子角色标签，并压缩成关键词组。</p>';return;}
+  list.innerHTML=highlights.map(h=>{
+    const l=SLmap(h.label);
+    const excerpt=h.text.length>80?h.text.slice(0,80)+'…':h.text;
+    return `<div class="hi-card">
+      <div class="hi-head">
+        <span class="hi-chip" style="background:${l.bg};color:${l.color}">${l.short}</span>
+        <span class="hi-lname" style="color:${l.color}">¶${(h.paraId??0)+1} · ${l.name}</span>
+        <button class="hi-del" onclick="removeHighlight(${h.id})">×</button>
+      </div>
+      <div class="hi-quote">"${excerpt}"</div>
+      <div class="hi-meta">
+        ${h.reason?`<div class="hi-reason-row">判断依据 → <span class="hi-reason-val">${h.reason}</span></div>`:''}
+        ${h.chunk?`<div class="hi-chunk-row"><span class="hi-chunk-label">关键词组</span><span class="hi-chunk-val">${h.chunk}</span></div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function removeHighlight(id){
+  const idx=highlights.findIndex(h=>h.id===id);
+  if(idx<0)return;
+  const h=highlights[idx];
+  const p=h.markEl.parentNode;
+  while(h.markEl.firstChild)p.insertBefore(h.markEl.firstChild,h.markEl);
+  p.removeChild(h.markEl);
+  highlights.splice(idx,1);
+  updateProgress(); renderHighlightsList(); renderSkeleton(); renderParaRoles();
+}
+
+/* ══════════════════════════════════════════════
+   SKELETON
+══════════════════════════════════════════════ */
+function renderSkeleton(){
+  const body=document.getElementById('skeleton-body');
+  const empty=document.getElementById('skeleton-empty');
+  const chunks=highlights.filter(h=>h.chunk);
+  if(!chunks.length){body.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';  // group by para
+  const byPara={};
+  chunks.forEach(h=>{if(!byPara[h.paraId])byPara[h.paraId]=[];byPara[h.paraId].push(h);});
+  body.innerHTML=Object.entries(byPara).map(([pid,hs])=>{
+    const role=inferParaRole(parseInt(pid));
+    const roleBadge=role?`<span style="font-family:'DM Mono',monospace;font-size:9px;padding:1px 6px;border-radius:2px;background:${role.bg};color:${role.color};margin-left:6px">${role.short}</span>`:'';
+    return `<div style="margin-bottom:10px">
+      <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--ink3);margin-bottom:4px">¶${parseInt(pid)+1}${roleBadge}</div>
+      ${hs.map(h=>{const l=SLmap(h.label);return `<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+        <span style="font-family:'DM Mono',monospace;font-size:8px;padding:1px 5px;border-radius:2px;background:${l.bg};color:${l.color};flex-shrink:0">${l.short}</span>
+        <span style="font-family:'DM Mono',monospace;font-size:11px;font-weight:500;color:var(--ink)">${h.chunk}</span>
+      </div>`;}).join('')}
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════════
+   COMPARE VIEW
+══════════════════════════════════════════════ */
+function setCmpView(v){
+  cmpView=v;
+  ['mine','ref','diff'].forEach(k=>{document.getElementById('cmp-'+k).classList.toggle('active',k===v);});
+  renderCompare();
+}
+
+function renderCompare(){
+  const body=document.getElementById('compare-body');
+  if(!highlights.length){body.innerHTML='<p class="empty-msg">Add annotations first, then compare with the reference structure.</p>';return;}
+  if(cmpView==='mine') renderMine(body);
+  else if(cmpView==='ref') renderRef(body);
+  else renderDiff(body);
+}
+
+function renderMine(body){
+  body.innerHTML=`<div class="cmp-section"><div class="cmp-title">你的标注（按段落）</div>`+
+  PARAGRAPHS.map(p=>{
+    const ph=highlights.filter(h=>h.paraId===p.id);
+    if(!ph.length)return `<div class="cmp-row"><span class="cmp-para">¶${p.id+1}</span><span style="font-size:11px;color:var(--ink3);font-style:italic">暂无标注</span></div>`;
+    const role=inferParaRole(p.id);
+    return `<div class="cmp-row"><span class="cmp-para">¶${p.id+1}</span><div>
+      ${role?`<div class="cmp-stack">${renderChip(role)}</div>`:''}
+      <div class="cmp-stack" style="margin-top:4px">${ph.map(h=>renderChip(SLmap(h.label))).join('')}</div>
+      ${ph.filter(h=>h.chunk).map(h=>`<div class="cmp-chunk">"${h.chunk}"</div>`).join('')}
+    </div></div>`;
+  }).join('')+'</div>';
+}
+
+function renderRef(body){
+  body.innerHTML=`<div class="cmp-section"><div class="cmp-title">参考答案结构</div>`+
+  PARAGRAPHS.map(p=>{
+    const pl=PLmap(p.refPL);
+    const refSL=SL_KEY.filter(k=>k[0]===p.id);
+    return `<div class="cmp-row"><span class="cmp-para">¶${p.id+1}</span><div>
+      <div class="cmp-stack">${renderChip(pl)}</div>
+      ${refSL.length?`<div class="cmp-stack" style="margin-top:4px">${refSL.map(k=>renderChip(SLmap(k[2]))).join('')}</div>`:''}
+      <div class="cmp-chunk">"${p.refChunk}"</div>
+    </div></div>`;
+  }).join('')+'</div>';
+}
+
+function renderDiff(body){
+  let html=`<div class="cmp-section"><div class="cmp-title">段落级差距分析</div>`;
+  PARAGRAPHS.forEach(p=>{
+    const myRole=inferParaRole(p.id);
+    const refRole=PLmap(p.refPL);
+    const match=myRole&&myRole.id===refRole.id;
+    const myAnnotations=highlights.filter(h=>h.paraId===p.id);
+    if(!myAnnotations.length){
+      html+=`<div class="cmp-row"><span class="cmp-para">¶${p.id+1}</span><div class="diff-note">本段暂无标注。</div></div>`;
+      return;
+    }
+    html+=`<div class="cmp-row"><span class="cmp-para">¶${p.id+1}</span><div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+        ${myRole?renderChip(myRole):'<span style="font-size:11px;color:var(--ink3);font-style:italic">角色待推断</span>'}
+        <span style="font-size:10px;color:var(--ink3)">→</span>
+        ${renderChip(refRole)}
+      </div>
+      ${match?`<div class="diff-note ok">✓ 段落角色判断正确。</div>`:`<div class="diff-note">你的标注推断为 <strong>${myRole?.name||'不明确'}</strong>，但本段实际功能是 <strong>${refRole.name}</strong>。${getDiffHint(myRole?.id,refRole.id)}</div>`}
+    </div></div>`;
+  });
+
+  // Wrong-label boundary education
+  const wrongItems=[];
+  highlights.forEach(h=>{
+    const refEntry=SL_KEY.find(k=>k[0]===h.paraId&&h.text.toLowerCase().includes(k[1].toLowerCase()));
+    if(refEntry&&refEntry[2]!==h.label){
+      wrongItems.push({h, refLabel:refEntry[2], refReason:refEntry[3]});
+    }
+  });
+
+  if(wrongItems.length){
+    html+=`<div class="cmp-title" style="margin-top:1rem">标签边界：你与参考答案的分歧点</div>`;
+    wrongItems.forEach(w=>{
+      const yl=SLmap(w.h.label), rl=SLmap(w.refLabel);
+      const bounds=LABEL_BOUNDS[w.h.label];
+      const refBounds=LABEL_BOUNDS[w.refLabel];
+      const confText=bounds?.confusions?.[w.refLabel]||refBounds?.confusions?.[w.h.label]||'这两个标签在某些语境下信号重叠，容易混淆。';
+      html+=`<div class="boundary-card">
+        <div class="bc-head">你选了 <strong>${yl.name}</strong>（${yl.short}）— 参考答案是 <strong>${rl.name}</strong>（${rl.short}）</div>
+        <div class="bc-col">
+          <div class="bc-label" style="color:${yl.color}">${yl.short}「${yl.name}」——它真正的含义</div>
+          <div class="bc-desc">${bounds?.desc||''}</div>
+          <div class="bc-eg">${bounds?.eg||''}</div>
+        </div>
+        <div class="bc-sep"></div>
+        <div class="bc-col">
+          <div class="bc-label" style="color:${rl.color}">${rl.short}「${rl.name}」——它真正的含义</div>
+          <div class="bc-desc">${refBounds?.desc||''}</div>
+          <div class="bc-eg">${refBounds?.eg||''}</div>
+        </div>
+        <div class="bc-why">
+          <div class="bc-why-label">为什么这两个在此处容易混淆</div>
+          ${confText}
+        </div>
+      </div>`;
+    });
+  }
+
+  html+=`</div>`;
+  body.innerHTML=html;
+}
+
+function getDiffHint(myId,refId){
+  const pairs={
+    'p-intro|p-claim':'你的标注倾向于认为本段在铺垫语境，但它实际上在推进一个论点。注意寻找断言性语言。',
+    'p-claim|p-intro':'本段有论证性语言，但你的标注偏向中性背景。检查是否有可被质疑的主张。',
+    'p-develop|p-complex':'你的标注偏向"展开支撑"，但本段实际上在对前面的论点提出复杂化或挑战。',
+    'p-complex|p-develop':'你的标注偏向"引入反驳"，但本段实际上在展开并支撑核心论点。',
+    'p-develop|p-synth':'这是结尾段——注意寻找综合性信号词，如"in conclusion""ultimately"。',
+  };
+  const key=`${myId}|${refId}`;
+  return pairs[key]||'对照文本中的信号词，看哪个标签更吻合参考答案。';
+}
+
+function renderChip(l){
+  if(!l)return '';
+  return `<span class="cmp-chip" style="background:${l.bg};color:${l.color}">${l.short}</span>`;
+}
+
+/* ══════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════ */
+function switchTab(name){
+  const names=['highlights','compare','skeleton','legend'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='compare')renderCompare();
+  if(name==='skeleton')renderSkeleton();
+}
+
+/* ══════════════════════════════════════════════
+   PROGRESS / ACTIONS
+══════════════════════════════════════════════ */
+function updateProgress(){
+  const n=highlights.length;
+  document.getElementById('cnt').textContent=n;
+  document.getElementById('reset-btn').style.display=n>0?'block':'none';
+  const btn=document.getElementById('action-btn');
+  btn.disabled=n===0;
+}
+
+function onAction(){
+  if(!highlights.length)return;
+  switchTab('compare');
+  setCmpView('diff');
+}
+
+function resetAll(){
+  highlights=[];nextId=0;checked=false;
+  document.getElementById('passage-body').querySelectorAll('mark').forEach(m=>{
+    const p=m.parentNode;while(m.firstChild)p.insertBefore(m.firstChild,m);p.removeChild(m);
+  });
+  document.querySelectorAll('.para-role-badge').forEach(b=>b.remove());
+  updateProgress();renderHighlightsList();renderSkeleton();renderParaRoles();
+  document.getElementById('compare-body').innerHTML='<p class="empty-msg">先完成标注，再来对比你的结构与参考答案之间的差距。</p>';
+}
+
+/* ══════════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════════ */
+initPassage();initLegend();initBubble();updateProgress();
+</script>
+</body>
+</html>

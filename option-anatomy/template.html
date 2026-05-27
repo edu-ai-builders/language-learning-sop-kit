@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>选项解剖器 · Option Anatomy</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Space+Mono:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --ink: #1a1a1a;
+    --ink-soft: #4a4a4a;
+    --ink-muted: #888;
+    --line: #1a1a1a;
+    --paper: #ffffff;
+    --accent: #d9442a;
+    --correct: #2d6a4f;
+    --correct-bg: #d8f3dc;
+    --correct-soft: #b7e4c7;
+    --trap-1: #e76f51;
+    --trap-1-bg: #fde8e0;
+    --trap-2: #c9a227;
+    --trap-2-bg: #fdf5d6;
+    --trap-3: #6b8cae;
+    --trap-3-bg: #dfe8f3;
+    --trap-4: #a06cd5;
+    --trap-4-bg: #ebe1f7;
+    --dot: rgba(26,26,26,0.15);
+    --shadow: 4px 4px 0 var(--ink);
+    --shadow-lg: 6px 6px 0 var(--ink);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans SC', 'Space Mono', sans-serif;
+    background: var(--bg);
+    background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 40px 24px 80px;
+    line-height: 1.6;
+  }
+  .container { max-width: 1080px; margin: 0 auto; }
+
+  /* Header */
+  header { margin-bottom: 32px; }
+  .breadcrumb {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  h1 .en {
+    font-family: 'Caveat', cursive;
+    font-weight: 400;
+    font-size: 48px;
+    color: var(--accent);
+    display: block;
+    margin-top: 8px;
+    transform: rotate(-1.5deg);
+    transform-origin: left;
+  }
+  .tagline {
+    font-size: 16px;
+    color: var(--ink-soft);
+    max-width: 640px;
+    margin-top: 16px;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .stat {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 8px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-num {
+    font-family: 'Caveat', cursive;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .reset-btn {
+    margin-left: auto;
+    background: transparent;
+    border: 1.5px solid var(--ink);
+    padding: 6px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .reset-btn:hover { background: var(--ink); color: var(--bg); }
+
+  /* Question card */
+  .question-card {
+    background: var(--paper);
+    border: 2px solid var(--line);
+    box-shadow: var(--shadow-lg);
+    padding: 32px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .question-meta {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    padding: 4px 10px;
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    text-transform: uppercase;
+  }
+  .passage {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 15.5px;
+    line-height: 1.85;
+    color: var(--ink);
+    background: var(--bg);
+    padding: 22px 26px;
+    border-left: 3px solid var(--ink);
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .passage .seg {
+    transition: background 0.3s ease, padding 0.3s ease;
+    border-radius: 2px;
+  }
+  .passage .seg.lit {
+    background: #fff3a8;
+    padding: 2px 4px;
+    box-shadow: 0 0 0 2px #fff3a8;
+  }
+  .passage .seg.lit-correct {
+    background: var(--correct-soft);
+    padding: 2px 4px;
+    box-shadow: 0 0 0 2px var(--correct-soft);
+  }
+  .question-stem {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  /* Options - neutral by default */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .option {
+    border: 2px solid var(--line);
+    background: var(--paper);
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    box-shadow: 3px 3px 0 var(--ink);
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .option:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .option.picked {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+    background: #fafafa;
+  }
+  .option.revealed {
+    /* keep neutral look, but show small verdict marker via .verdict-dot */
+  }
+  .option.revealed.correct { border-color: var(--correct); border-width: 3px; }
+  .option-letter {
+    font-family: 'Caveat', cursive;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: -2px;
+  }
+  .option-text {
+    font-size: 14.5px;
+    line-height: 1.55;
+    flex: 1;
+  }
+  .option-text .kw {
+    transition: background 0.3s ease, padding 0.3s ease;
+    border-radius: 2px;
+  }
+  .option-text .kw.lit-twist {
+    background: var(--trap-1-bg);
+    padding: 2px 4px;
+    box-shadow: 0 0 0 2px var(--trap-1-bg);
+    border-bottom: 2px solid var(--trap-1);
+  }
+  .option-text .kw.lit-match {
+    background: var(--correct-soft);
+    padding: 2px 4px;
+    box-shadow: 0 0 0 2px var(--correct-soft);
+  }
+  .verdict-dot {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .option.revealed .verdict-dot { display: flex; }
+  .option.revealed.correct .verdict-dot { background: var(--correct); color: white; }
+  .option.revealed.trap .verdict-dot { background: var(--ink); color: white; }
+
+  /* Pre-answer prompt */
+  .pre-prompt {
+    background: var(--bg);
+    border: 1.5px dashed var(--ink);
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .pre-prompt strong { color: var(--ink); }
+  .pre-prompt.hidden { display: none; }
+
+  /* Anatomy panel */
+  .anatomy {
+    background: var(--paper);
+    border: 2px solid var(--line);
+    box-shadow: var(--shadow-lg);
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    display: none;
+  }
+  .anatomy.show { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .anatomy-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px dashed var(--line);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .anatomy-verdict {
+    font-family: 'Caveat', cursive;
+    font-size: 36px;
+    line-height: 1;
+  }
+  .anatomy-verdict.correct { color: var(--correct); }
+  .anatomy-verdict.trap-1 { color: var(--trap-1); }
+  .anatomy-verdict.trap-2 { color: var(--trap-2); }
+  .anatomy-verdict.trap-3 { color: var(--trap-3); }
+  .anatomy-verdict.trap-4 { color: var(--trap-4); }
+  .anatomy-type {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border: 2px solid var(--ink);
+    background: var(--bg);
+  }
+
+  /* Side-by-side comparison */
+  .comparison {
+    background: var(--bg);
+    border: 1.5px solid var(--ink);
+    padding: 0;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: stretch;
+  }
+  .comp-side {
+    padding: 18px 20px;
+  }
+  .comp-arrow {
+    background: var(--ink);
+    color: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    font-family: 'Caveat', cursive;
+    font-size: 24px;
+    text-align: center;
+  }
+  .comp-arrow small {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    margin-top: 4px;
+    opacity: 0.7;
+  }
+  .comp-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .comp-label::before {
+    content: '';
+    width: 14px;
+    height: 2px;
+    background: var(--ink);
+  }
+  .comp-text {
+    font-size: 14px;
+    line-height: 1.6;
+    font-style: italic;
+  }
+  .comp-text .mark {
+    background: var(--correct-soft);
+    padding: 1px 3px;
+    font-style: normal;
+    font-weight: 500;
+  }
+  .comp-text .mark-twist {
+    background: var(--trap-1-bg);
+    padding: 1px 3px;
+    font-style: normal;
+    font-weight: 500;
+    border-bottom: 2px solid var(--trap-1);
+  }
+  .comp-text .mark-add {
+    background: var(--trap-2-bg);
+    padding: 1px 3px;
+    font-style: normal;
+    font-weight: 500;
+    border-bottom: 2px dotted var(--trap-2);
+  }
+
+  .twist-chain {
+    background: var(--paper);
+    border: 1.5px dashed var(--ink-soft);
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .twist-chain strong { color: var(--accent); }
+  .twist-chain .chain-item {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    padding: 3px 0;
+  }
+  .twist-chain .chain-item .arr { color: var(--accent); margin: 0 6px; }
+
+  /* Cognitive mechanism */
+  .mechanism {
+    background: var(--bg);
+    border-left: 4px solid var(--accent);
+    padding: 16px 20px;
+  }
+  .mechanism-label {
+    font-family: 'Caveat', cursive;
+    font-size: 22px;
+    color: var(--accent);
+    margin-bottom: 6px;
+    transform: rotate(-1deg);
+    display: inline-block;
+  }
+  .mechanism p {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+  .mechanism .train {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--ink-soft);
+  }
+  .mechanism .train strong { color: var(--accent); }
+  code {
+    font-family: 'Space Mono', monospace;
+    background: var(--paper);
+    padding: 1px 5px;
+    font-size: 12px;
+    border: 1px solid var(--ink-soft);
+  }
+
+  /* Collapsible taxonomy */
+  .collapsible {
+    background: var(--paper);
+    border: 2px solid var(--line);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .collapsible-header {
+    padding: 18px 24px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .collapsible-header:hover { background: var(--bg); }
+  .collapsible-title {
+    font-family: 'Caveat', cursive;
+    font-size: 28px;
+    line-height: 1;
+  }
+  .collapsible-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 4px;
+    display: block;
+  }
+  .collapsible-icon {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    transition: transform 0.3s;
+  }
+  .collapsible.open .collapsible-icon { transform: rotate(45deg); }
+  .collapsible-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .collapsible.open .collapsible-body { max-height: 1200px; }
+  .collapsible-inner { padding: 0 24px 24px; }
+
+  .taxonomy-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .taxon-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    background: var(--bg);
+    border-left: 4px solid var(--ink);
+    position: relative;
+  }
+  .taxon-item.t1 { border-left-color: var(--trap-1); }
+  .taxon-item.t2 { border-left-color: var(--trap-2); }
+  .taxon-item.t3 { border-left-color: var(--trap-3); }
+  .taxon-item.t4 { border-left-color: var(--trap-4); }
+  .taxon-item.tc { border-left-color: var(--correct); }
+  .taxon-icon {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper);
+    flex-shrink: 0;
+  }
+  .taxon-content h5 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .taxon-content p {
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .taxon-count {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    font-family: 'Caveat', cursive;
+    font-size: 20px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Error pattern dashboard */
+  .dashboard-stats {
+    background: var(--paper);
+    border: 2px solid var(--line);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .dashboard-title {
+    font-family: 'Caveat', cursive;
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+  .dashboard-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .error-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .error-row {
+    display: grid;
+    grid-template-columns: 180px 1fr 60px;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .error-row-label { font-weight: 500; }
+  .error-row-bar {
+    height: 18px;
+    background: var(--bg);
+    border: 1.5px solid var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+  .error-row-fill {
+    height: 100%;
+    transition: width 0.6s ease;
+    width: 0;
+  }
+  .error-row-fill.t1 { background: var(--trap-1); }
+  .error-row-fill.t2 { background: var(--trap-2); }
+  .error-row-fill.t3 { background: var(--trap-3); }
+  .error-row-fill.t4 { background: var(--trap-4); }
+  .error-row-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    text-align: right;
+  }
+  .dashboard-hint {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border-left: 3px solid var(--accent);
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  .dashboard-hint.empty { font-style: italic; color: var(--ink-muted); }
+
+  /* Next question button */
+  .nav-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .next-btn {
+    background: var(--ink);
+    color: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 10px 22px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--accent);
+    transition: all 0.15s;
+  }
+  .next-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--accent); }
+  .next-btn:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: 3px 3px 0 var(--ink-muted); }
+  .question-counter {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  /* Footer */
+  .footer-note {
+    margin-top: 32px;
+    padding: 18px 22px;
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+  .footer-note .sig {
+    font-family: 'Caveat', cursive;
+    font-size: 20px;
+    color: var(--accent);
+    display: block;
+    margin-top: 6px;
+  }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 40px; }
+    h1 .en { font-size: 36px; }
+    .options-grid { grid-template-columns: 1fr; }
+    .comparison { grid-template-columns: 1fr; }
+    .comp-arrow { padding: 12px; }
+    .taxonomy-grid { grid-template-columns: 1fr; }
+    .error-row { grid-template-columns: 130px 1fr 50px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="breadcrumb">EduOS · English Edition · Demo 03</div>
+    <h1>
+      选项解剖器
+      <span class="en">Option Anatomy</span>
+    </h1>
+    <p class="tagline">把"出题者的思维"摊给学生看。每选完一题，立刻看清原文 ↔ 选项之间发生了什么扭曲。多题之后，自动找出你最常踩哪类陷阱。</p>
+  </header>
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat"><span>已答</span><span class="stat-num" id="stat-answered">0</span></div>
+    <div class="stat"><span>正确</span><span class="stat-num" id="stat-correct">0</span></div>
+    <div class="stat"><span>正确率</span><span class="stat-num" id="stat-rate">—</span></div>
+    <button class="reset-btn" id="reset-btn">重置数据</button>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-bar">
+    <div class="question-counter" id="q-counter">第 1 / 3 题</div>
+    <button class="next-btn" id="next-btn" disabled>下一题 →</button>
+  </div>
+
+  <!-- Question card -->
+  <div class="question-card" id="question-card">
+    <!-- Populated by JS -->
+  </div>
+
+  <!-- Pre-answer prompt -->
+  <div class="pre-prompt" id="pre-prompt">
+    <strong>先做题再看解剖</strong> · 点击你认为正确的选项
+  </div>
+
+  <!-- Anatomy panel -->
+  <div class="anatomy" id="anatomy">
+    <!-- Populated by JS -->
+  </div>
+
+  <!-- Collapsible: Error Pattern Dashboard -->
+  <div class="collapsible" id="dashboard-collapse">
+    <div class="collapsible-header" onclick="toggleCollapse('dashboard-collapse')">
+      <div>
+        <div class="collapsible-title">你的错题模式</div>
+        <span class="collapsible-sub">Error Pattern · 多题统计后浮现</span>
+      </div>
+      <span class="collapsible-icon">+</span>
+    </div>
+    <div class="collapsible-body">
+      <div class="collapsible-inner">
+        <div class="error-chart" id="error-chart">
+          <!-- Populated by JS -->
+        </div>
+        <div class="dashboard-hint empty" id="dashboard-hint">
+          答完更多题之后，这里会告诉你最常踩哪类陷阱 →
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Collapsible: Taxonomy Reference -->
+  <div class="collapsible" id="taxonomy-collapse">
+    <div class="collapsible-header" onclick="toggleCollapse('taxonomy-collapse')">
+      <div>
+        <div class="collapsible-title">陷阱类型学 · 参考</div>
+        <span class="collapsible-sub">Distractor Taxonomy · 适用 IELTS / TOEFL / 高考</span>
+      </div>
+      <span class="collapsible-icon">+</span>
+    </div>
+    <div class="collapsible-body">
+      <div class="collapsible-inner">
+        <div class="taxonomy-grid">
+          <div class="taxon-item tc">
+            <div class="taxon-icon">✓</div>
+            <div class="taxon-content">
+              <h5>正确答案：同义改写</h5>
+              <p>换词不换意，关键限定词全部保留</p>
+            </div>
+          </div>
+          <div class="taxon-item t1">
+            <div class="taxon-icon">1</div>
+            <div class="taxon-content">
+              <h5>陷阱 1：范围扩大</h5>
+              <p>把"部分人/某条件"扩成"所有/任何"。<br>信号：all / every / always / regardless</p>
+            </div>
+            <span class="taxon-count" id="count-1">—</span>
+          </div>
+          <div class="taxon-item t2">
+            <div class="taxon-icon">2</div>
+            <div class="taxon-content">
+              <h5>陷阱 2：细节偷换</h5>
+              <p>句式像原文，关键名词被换成反义。<br>常换：时间 / 地点 / 数量 / 人物</p>
+            </div>
+            <span class="taxon-count" id="count-2">—</span>
+          </div>
+          <div class="taxon-item t3">
+            <div class="taxon-icon">3</div>
+            <div class="taxon-content">
+              <h5>陷阱 3：过度推断</h5>
+              <p>原文没说，是被"推"出来的。<br>信号：recommend / treat / prove / cure</p>
+            </div>
+            <span class="taxon-count" id="count-3">—</span>
+          </div>
+          <div class="taxon-item t4">
+            <div class="taxon-icon">4</div>
+            <div class="taxon-content">
+              <h5>陷阱 4：因果倒置 / 张冠李戴</h5>
+              <p>把 A 的属性安到 B，或把"相关"说成"因果"</p>
+            </div>
+            <span class="taxon-count" id="count-4">—</span>
+          </div>
+          <div class="taxon-item" style="border-left-color: var(--ink-soft);">
+            <div class="taxon-icon">5</div>
+            <div class="taxon-content">
+              <h5>陷阱 5：比较关系偷换</h5>
+              <p>原文 A &gt; B，选项变 A &lt; B 或 A = B</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    这不是出题工具。它要做的是<strong>让"出题者的思维"对学生显性化</strong>——<br>
+    学生看见陷阱的零件之后，下次面对生题时就有了认知支架。
+    <span class="sig">— EduOS English Edition</span>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   Question Bank
+   ============================================================ */
+const QUESTIONS = /* INJECT_QUESTIONS_HERE */;
+
+/* ============================================================
+   State
+   ============================================================ */
+const state = {
+  currentIdx: 0,
+  picked: {},        // {questionId: letter}
+  revealed: {},      // {questionId: true}
+  errorByType: {1:0, 2:0, 3:0, 4:0}
+};
+
+/* ============================================================
+   Renderers
+   ============================================================ */
+function renderQuestion() {
+  const q = QUESTIONS[state.currentIdx];
+  const card = document.getElementById('question-card');
+
+  // Passage HTML
+  const passageHTML = q.passage.map(s => {
+    if (s.segId) return `<span class="seg" data-seg="${s.segId}">${s.text}</span>`;
+    return s.text;
+  }).join('');
+
+  // Options HTML
+  const optionsHTML = q.options.map(opt => {
+    const optText = opt.text.map(t => {
+      if (t.kw) return `<span class="kw" data-kw="${t.kw}">${t.t}</span>`;
+      return t.t;
+    }).join('');
+    return `
+      <div class="option" data-letter="${opt.letter}">
+        <div class="verdict-dot">${opt.verdict === 'correct' ? '✓' : '✗'}</div>
+        <div class="option-letter">${opt.letter}</div>
+        <div class="option-text">${optText}</div>
+      </div>
+    `;
+  }).join('');
+
+  card.innerHTML = `
+    <div class="question-meta">
+      ${q.meta.map(m => `<span class="tag">${m}</span>`).join('')}
+    </div>
+    <div class="passage">${passageHTML}</div>
+    <div class="question-stem">Q. ${q.stem}</div>
+    <div class="options-grid">${optionsHTML}</div>
+  `;
+
+  // Bind option clicks
+  card.querySelectorAll('.option').forEach(el => {
+    el.addEventListener('click', () => handleOptionClick(el.dataset.letter));
+  });
+
+  // Update counter
+  document.getElementById('q-counter').textContent = `第 ${state.currentIdx + 1} / ${QUESTIONS.length} 题`;
+  document.getElementById('next-btn').disabled = !state.revealed[q.id];
+
+  // Hide anatomy + show prompt
+  const anatomy = document.getElementById('anatomy');
+  const prompt = document.getElementById('pre-prompt');
+
+  if (state.revealed[q.id]) {
+    // Already answered → restore reveal state
+    revealAnswer(state.picked[q.id], true);
+  } else {
+    anatomy.classList.remove('show');
+    prompt.classList.remove('hidden');
+  }
+}
+
+function handleOptionClick(letter) {
+  const q = QUESTIONS[state.currentIdx];
+  if (state.revealed[q.id]) return;  // Already revealed, no-op
+
+  state.picked[q.id] = letter;
+  state.revealed[q.id] = true;
+
+  const opt = q.options.find(o => o.letter === letter);
+  if (opt.verdict === 'trap') {
+    state.errorByType[opt.trapType] = (state.errorByType[opt.trapType] || 0) + 1;
+  }
+
+  revealAnswer(letter, false);
+  updateStats();
+  updateDashboard();
+}
+
+function revealAnswer(letter, restore) {
+  const q = QUESTIONS[state.currentIdx];
+  const opt = q.options.find(o => o.letter === letter);
+
+  // Mark all options as revealed
+  document.querySelectorAll('.option').forEach(el => {
+    const o = q.options.find(x => x.letter === el.dataset.letter);
+    el.classList.add('revealed');
+    if (o.verdict === 'correct') el.classList.add('correct');
+    if (o.letter === letter && o.verdict === 'trap') el.classList.add('trap', 'picked');
+    if (o.letter === letter) el.classList.add('picked');
+  });
+
+  // Hide prompt
+  document.getElementById('pre-prompt').classList.add('hidden');
+
+  // Render anatomy
+  renderAnatomy(opt, q);
+
+  // Enable next
+  document.getElementById('next-btn').disabled = false;
+
+  // Highlight passage seg + option kw
+  document.querySelectorAll('.passage .seg').forEach(s => s.classList.remove('lit', 'lit-correct'));
+  document.querySelectorAll('.option-text .kw').forEach(s => s.classList.remove('lit-twist', 'lit-match'));
+
+  const litSeg = document.querySelector(`.passage .seg[data-seg="${opt.passageLink}"]`);
+  if (litSeg) {
+    litSeg.classList.add(opt.verdict === 'correct' ? 'lit-correct' : 'lit');
+  }
+  document.querySelectorAll(`.option-text .kw[data-kw^="twist-${letter}"]`).forEach(s => s.classList.add('lit-twist'));
+  document.querySelectorAll(`.option-text .kw[data-kw^="match-${letter}"]`).forEach(s => s.classList.add('lit-match'));
+}
+
+function renderAnatomy(opt, q) {
+  const anatomy = document.getElementById('anatomy');
+  const verdictClass = opt.verdict === 'correct' ? 'correct' : `trap-${opt.trapType}`;
+  const trapNames = {
+    0: '同义改写',
+    1: '范围扩大 / Over-generalization',
+    2: '细节偷换 / Detail Swap',
+    3: '过度推断 / Unwarranted Inference',
+    4: '因果倒置 / 张冠李戴'
+  };
+  const verdictLabel = opt.verdict === 'correct'
+    ? `${opt.letter} · 正确答案`
+    : `${opt.letter} · 干扰项 · 类型 ${opt.trapType}`;
+
+  const chainHTML = opt.analysis.chain.map(c => `
+    <div class="chain-item">
+      <span style="color: var(--ink-soft);">原文：</span>${c.from}
+      <span class="arr">→</span>
+      <span style="color: var(--ink-soft);">选项：</span><strong>${c.to}</strong>
+    </div>
+  `).join('');
+
+  anatomy.innerHTML = `
+    <div class="anatomy-header">
+      <div>
+        <div class="anatomy-verdict ${verdictClass}">${verdictLabel}</div>
+      </div>
+      <div class="anatomy-type">${trapNames[opt.trapType]}</div>
+    </div>
+
+    <div class="comparison">
+      <div class="comp-side">
+        <div class="comp-label">原文怎么说</div>
+        <div class="comp-text">${opt.analysis.source.text}</div>
+        ${opt.analysis.source.quote ? `<div class="comp-text" style="margin-top: 10px; padding: 10px 12px; background: var(--paper); border-left: 2px solid var(--ink); font-size: 12.5px;">${opt.analysis.source.quote}</div>` : ''}
+      </div>
+      <div class="comp-arrow">
+        ${opt.verdict === 'correct' ? '同义<br>改写' : '被<br>扭曲'}
+        <small>${opt.verdict === 'correct' ? 'paraphrase' : 'twisted'}</small>
+      </div>
+      <div class="comp-side">
+        <div class="comp-label">选项怎么处理</div>
+        <div class="comp-text">${opt.analysis.twist.text}</div>
+      </div>
+    </div>
+
+    ${opt.analysis.chain.length > 0 ? `
+      <div class="twist-chain">
+        <strong>${opt.verdict === 'correct' ? '改写链条' : '扭曲链条'}</strong>（逐词追踪）：
+        <div style="margin-top: 8px;">${chainHTML}</div>
+      </div>
+    ` : ''}
+
+    <div class="mechanism">
+      <div class="mechanism-label">${opt.verdict === 'correct' ? '为什么是正确答案' : '出题者想抓你哪个漏洞'}</div>
+      <p>${opt.analysis.hookText}</p>
+      <div class="train">
+        <p><strong>训练点</strong>：${opt.analysis.train}</p>
+      </div>
+    </div>
+  `;
+  anatomy.classList.add('show');
+}
+
+function updateStats() {
+  const answered = Object.keys(state.revealed).length;
+  const correct = Object.entries(state.picked).filter(([qid, letter]) => {
+    const q = QUESTIONS.find(q => q.id === qid);
+    return q && q.options.find(o => o.letter === letter)?.verdict === 'correct';
+  }).length;
+
+  document.getElementById('stat-answered').textContent = answered;
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-rate').textContent = answered > 0 ? `${Math.round(correct/answered*100)}%` : '—';
+}
+
+function updateDashboard() {
+  const chart = document.getElementById('error-chart');
+  const hint = document.getElementById('dashboard-hint');
+  const totalErrors = Object.values(state.errorByType).reduce((a,b) => a+b, 0);
+  const maxCount = Math.max(...Object.values(state.errorByType), 1);
+
+  const trapLabels = {
+    1: '范围扩大',
+    2: '细节偷换',
+    3: '过度推断',
+    4: '因果倒置 / 张冠李戴'
+  };
+
+  chart.innerHTML = Object.entries(state.errorByType).map(([type, count]) => `
+    <div class="error-row">
+      <div class="error-row-label">陷阱 ${type}：${trapLabels[type]}</div>
+      <div class="error-row-bar">
+        <div class="error-row-fill t${type}" style="width: ${count > 0 ? (count/maxCount*100) : 0}%;"></div>
+      </div>
+      <div class="error-row-num">${count} 次</div>
+    </div>
+  `).join('');
+
+  // Update taxonomy counts
+  Object.entries(state.errorByType).forEach(([type, count]) => {
+    const el = document.getElementById(`count-${type}`);
+    if (el) el.textContent = count > 0 ? `踩 ${count} 次` : '—';
+  });
+
+  // Hint logic
+  if (totalErrors === 0) {
+    hint.classList.add('empty');
+    hint.innerHTML = '答完更多题之后，这里会告诉你最常踩哪类陷阱 →';
+  } else {
+    hint.classList.remove('empty');
+    const maxType = Object.entries(state.errorByType).sort((a,b) => b[1]-a[1])[0];
+    if (maxType[1] > 0) {
+      hint.innerHTML = `你目前最常踩的是 <strong>陷阱 ${maxType[0]}：${trapLabels[maxType[0]]}</strong>（${maxType[1]} 次）。<br>建议针对这类陷阱多练几道题。`;
+    }
+  }
+}
+
+function toggleCollapse(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+/* ============================================================
+   Navigation
+   ============================================================ */
+document.getElementById('next-btn').addEventListener('click', () => {
+  state.currentIdx = (state.currentIdx + 1) % QUESTIONS.length;
+  renderQuestion();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  state.picked = {};
+  state.revealed = {};
+  state.errorByType = {1:0, 2:0, 3:0, 4:0};
+  state.currentIdx = 0;
+  renderQuestion();
+  updateStats();
+  updateDashboard();
+});
+
+/* ============================================================
+   Init
+   ============================================================ */
+renderQuestion();
+updateStats();
+updateDashboard();
+</script>
+</body>
+</html>

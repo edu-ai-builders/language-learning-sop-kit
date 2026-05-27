@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>写作骨架 · Writing Skeleton</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Space+Mono:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Crimson+Pro:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --ink: #1a1a1a;
+    --ink-soft: #4a4a4a;
+    --ink-muted: #888;
+    --line: #1a1a1a;
+    --paper: #ffffff;
+    --accent: #d9442a;
+    --skeleton: #2d6a4f;
+    --skeleton-bg: #d8f3dc;
+    --function: #c9a227;
+    --function-bg: #fdf5d6;
+    --syntax: #a06cd5;
+    --syntax-bg: #ebe1f7;
+    --pro: #6b8cae;
+    --pro-bg: #dfe8f3;
+    --con: #e76f51;
+    --con-bg: #fde8e0;
+    --given: #888;
+    --given-bg: #f0f0f0;
+    --dot: rgba(26,26,26,0.15);
+    --shadow: 4px 4px 0 var(--ink);
+    --shadow-lg: 6px 6px 0 var(--ink);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans SC', 'Space Mono', sans-serif;
+    background: var(--bg);
+    background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 32px 24px 80px;
+    line-height: 1.6;
+  }
+  .container { max-width: 1080px; margin: 0 auto; }
+
+  header { margin-bottom: 24px; }
+  .breadcrumb {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  h1 .en {
+    font-family: 'Caveat', cursive;
+    font-weight: 400;
+    font-size: 44px;
+    color: var(--accent);
+    display: block;
+    margin-top: 8px;
+    transform: rotate(-1.5deg);
+    transform-origin: left;
+  }
+  .tagline {
+    font-size: 15px;
+    color: var(--ink-soft);
+    max-width: 680px;
+    margin-top: 12px;
+    line-height: 1.55;
+  }
+
+  /* Progress */
+  .progress-bar {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 14px 22px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .prog-step {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 12px;
+    transition: all 0.2s;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .prog-step.active { background: var(--ink); color: var(--bg); }
+  .prog-step.done { opacity: 0.85; }
+  .prog-step.locked { opacity: 0.35; cursor: not-allowed; }
+  .prog-num {
+    font-family: 'Caveat', cursive;
+    font-size: 26px; line-height: 1;
+    color: var(--accent); font-weight: 700;
+  }
+  .prog-step.active .prog-num { color: var(--bg); }
+  .prog-step.done .prog-num { color: var(--skeleton); }
+  .prog-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; font-weight: 700;
+  }
+  .prog-sep { color: var(--ink-muted); margin: 0 2px; font-size: 14px; }
+
+  /* Stage */
+  .stage {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow-lg);
+    padding: 30px 36px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .stage.active { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .stage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px dashed var(--line);
+  }
+  .stage-title {
+    font-family: 'Caveat', cursive;
+    font-size: 40px;
+    line-height: 1;
+  }
+  .stage-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-top: 6px;
+    display: block;
+  }
+  .stage-instr {
+    font-size: 14.5px;
+    color: var(--ink-soft);
+    margin: 16px 0 20px;
+    line-height: 1.65;
+  }
+  .stage-instr strong { color: var(--ink); }
+
+  /* Stage 1: prompt */
+  .custom-prompt {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    font-family: 'Crimson Pro', serif;
+    font-size: 16px;
+    margin-bottom: 14px;
+  }
+  .custom-prompt:focus { outline: none; box-shadow: inset 0 0 0 3px var(--accent); }
+  .preset-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .prompt-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .prompt-pick {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 10px 14px;
+    cursor: pointer;
+    font-family: 'Crimson Pro', serif;
+    font-size: 13.5px;
+    text-align: left;
+    transition: all 0.15s;
+    box-shadow: 2px 2px 0 var(--ink);
+    line-height: 1.4;
+  }
+  .prompt-pick:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); }
+
+  /* Stage 2: brainstorm */
+  .prompt-box {
+    background: var(--bg);
+    border-left: 4px solid var(--ink);
+    padding: 16px 20px;
+    margin-bottom: 18px;
+  }
+  .prompt-meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .prompt-text {
+    font-family: 'Crimson Pro', serif;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .stance-meter {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1.5px dashed var(--ink);
+    margin-bottom: 18px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .stance-meter-label {
+    color: var(--ink-soft);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 10px;
+  }
+  .meter-tag {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 3px 10px;
+    font-weight: 700;
+  }
+  .meter-tag.pro { color: var(--pro); border-color: var(--pro); }
+  .meter-tag.con { color: var(--con); border-color: var(--con); }
+  .meter-hint {
+    margin-left: auto;
+    color: var(--ink-soft);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 12px;
+    font-style: italic;
+  }
+
+  .brainstorm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .bs-column {
+    border: 2px solid var(--ink);
+    background: var(--bg);
+    padding: 18px;
+  }
+  .bs-column.pro { border-left: 6px solid var(--pro); }
+  .bs-column.con { border-left: 6px solid var(--con); }
+  .bs-col-header {
+    font-family: 'Caveat', cursive;
+    font-size: 28px;
+    margin-bottom: 2px;
+    line-height: 1;
+  }
+  .bs-col-header.pro { color: var(--pro); }
+  .bs-col-header.con { color: var(--con); }
+  .bs-col-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .bs-chip {
+    display: block;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.4;
+    position: relative;
+  }
+  .bs-chip:hover { background: var(--ink); color: var(--bg); }
+  .bs-chip.picked {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .bs-chip.picked::before {
+    content: '✓';
+    margin-right: 8px;
+    font-weight: 700;
+  }
+  .bs-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper);
+    font-family: 'Crimson Pro', serif;
+    font-size: 13.5px;
+    margin-top: 8px;
+  }
+  .bs-input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .bs-mine-item {
+    background: var(--paper);
+    border-left: 3px solid var(--accent);
+    padding: 6px 10px 6px 12px;
+    margin-bottom: 5px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .bs-mine-del {
+    background: transparent;
+    border: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 5px;
+  }
+  .bs-mine-del:hover { color: var(--accent); }
+
+  /* Stage 3: recommendation */
+  .recommendation-card {
+    background: var(--skeleton-bg);
+    border: 3px solid var(--skeleton);
+    padding: 24px 28px;
+    margin-bottom: 18px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .rec-badge {
+    display: inline-block;
+    background: var(--skeleton);
+    color: var(--paper);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    padding: 4px 12px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .rec-name {
+    font-family: 'Caveat', cursive;
+    font-size: 38px;
+    line-height: 1;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .rec-reason {
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+  .rec-reason strong { color: var(--skeleton); }
+  .rec-flow {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 10px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11.5px;
+    margin-bottom: 14px;
+    letter-spacing: 0.05em;
+  }
+  .other-options {
+    margin-top: 18px;
+  }
+  .other-options-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .other-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .other-item {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .other-item:hover { background: var(--bg); }
+  .other-name {
+    font-family: 'Caveat', cursive;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .other-flow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  /* Stage 4: writing slots with plus-one */
+  .writing-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .slot {
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    padding: 0;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .slot-header {
+    background: var(--bg);
+    padding: 12px 18px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    border-bottom: 1.5px solid var(--ink);
+  }
+  .slot-num {
+    font-family: 'Caveat', cursive;
+    font-size: 26px;
+    color: var(--accent);
+    line-height: 1;
+    font-weight: 700;
+  }
+  .slot-fn {
+    background: var(--function-bg);
+    border: 1.5px solid var(--function);
+    padding: 3px 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .slot-status {
+    margin-left: auto;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .slot-status.done { color: var(--skeleton); font-weight: 700; }
+
+  .slot-body { padding: 16px 20px; }
+  .slot-mission {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.6;
+    background: var(--function-bg);
+    border-left: 3px solid var(--function);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .slot-mission strong { color: var(--ink); }
+  .slot-mission .label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--function);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: block;
+    font-weight: 700;
+  }
+
+  /* Your idea (auto-injected from brainstorm) */
+  .slot-idea {
+    background: var(--bg);
+    border-left: 3px solid var(--accent);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  .slot-idea .label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: block;
+    font-weight: 700;
+  }
+  .slot-idea .idea-text {
+    font-family: 'Crimson Pro', serif;
+    font-size: 14.5px;
+  }
+  .slot-idea-multi {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .slot-idea-multi .idea-text {
+    padding: 4px 8px;
+    background: var(--paper);
+    border: 1px solid var(--ink-muted);
+    font-size: 13.5px;
+  }
+  .slot-idea-multi .idea-text.pro { border-left: 3px solid var(--pro); }
+  .slot-idea-multi .idea-text.con { border-left: 3px solid var(--con); }
+
+  /* Plus-one English scaffold */
+  .scaffold-block {
+    background: var(--syntax-bg);
+    border: 1.5px solid var(--syntax);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .scaffold-block .label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--syntax);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+    font-weight: 700;
+  }
+  .scaffold-text {
+    font-family: 'Crimson Pro', serif;
+    font-size: 15.5px;
+    line-height: 1.85;
+  }
+  .scaffold-text .given {
+    background: var(--paper);
+    padding: 2px 6px;
+    border-bottom: 2px solid var(--given);
+    color: var(--ink);
+    font-weight: 500;
+    border-radius: 2px;
+  }
+  .scaffold-text .blank {
+    display: inline-block;
+    min-width: 100px;
+    padding: 0 8px;
+    border-bottom: 2px dashed var(--accent);
+    color: var(--accent);
+    font-family: 'Caveat', cursive;
+    font-size: 19px;
+    font-style: italic;
+    line-height: 1.2;
+  }
+  .scaffold-tip {
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--syntax);
+    font-style: italic;
+  }
+  .scaffold-tip strong { color: var(--ink); }
+
+  /* Student writing area */
+  .student-write {
+    margin-top: 10px;
+  }
+  .student-write-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+  }
+  .slot-textarea {
+    width: 100%;
+    min-height: 90px;
+    padding: 12px 14px;
+    border: 2px solid var(--accent);
+    background: var(--paper);
+    font-family: 'Crimson Pro', serif;
+    font-size: 15.5px;
+    line-height: 1.7;
+    resize: vertical;
+  }
+  .slot-textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .slot-wc {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-muted);
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    text-transform: none;
+  }
+  .slot-wc.warn { color: var(--accent); font-weight: 700; }
+  .slot-wc.good { color: var(--skeleton); font-weight: 700; }
+
+  /* Topic ref bar */
+  .ref-bar {
+    background: var(--bg);
+    border: 1.5px dashed var(--ink);
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+  .ref-bar-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+
+  /* Stage 5: feedback */
+  .feedback-card {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 18px 22px;
+    margin-bottom: 12px;
+    border-left: 6px solid var(--accent);
+  }
+  .feedback-card.good { border-left-color: var(--skeleton); }
+  .feedback-card.warn { border-left-color: var(--accent); }
+  .feedback-card-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .feedback-icon {
+    font-family: 'Caveat', cursive;
+    font-size: 28px;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .feedback-card.good .feedback-icon { color: var(--skeleton); }
+  .feedback-title { font-weight: 700; font-size: 14.5px; }
+  .feedback-body {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+  .feedback-body strong { color: var(--ink); }
+  .overall-summary {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 18px 22px;
+    margin-bottom: 18px;
+  }
+  .summary-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .summary-stat {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 10px 14px;
+  }
+  .summary-stat-num {
+    font-family: 'Caveat', cursive;
+    font-size: 32px;
+    color: var(--accent);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .summary-stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-soft);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .full-essay {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 22px 26px;
+    margin-bottom: 18px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 15.5px;
+    line-height: 1.85;
+  }
+  .full-essay-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+    border-bottom: 1.5px solid var(--ink);
+    padding-bottom: 8px;
+  }
+  .full-essay-para { margin-bottom: 14px; }
+
+  /* Nav */
+  .stage-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 2px dashed var(--line);
+  }
+  .nav-btn {
+    background: var(--ink);
+    color: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 10px 22px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--accent);
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--accent); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: 3px 3px 0 var(--ink-muted); }
+  .nav-btn.back {
+    background: transparent; color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
+  }
+  .nav-btn.back:hover { box-shadow: 5px 5px 0 var(--ink); }
+
+  .footer-note {
+    margin-top: 28px;
+    padding: 16px 22px;
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    text-align: center;
+    line-height: 1.7;
+  }
+  .footer-note .sig {
+    font-family: 'Caveat', cursive;
+    font-size: 19px;
+    color: var(--accent);
+    display: block;
+    margin-top: 5px;
+  }
+
+  /* Color legend for scaffold layers */
+  .layer-legend {
+    display: flex;
+    gap: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--bg);
+    border: 1.5px dashed var(--ink);
+  }
+  .layer-legend-item {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .layer-legend-swatch {
+    width: 14px; height: 14px;
+    border: 1.5px solid var(--ink);
+  }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 36px; }
+    h1 .en { font-size: 32px; }
+    .stage { padding: 22px 18px; }
+    .brainstorm-grid { grid-template-columns: 1fr; }
+    .prog-step .prog-label { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="breadcrumb">EduOS · English Edition · Demo 04 · v3</div>
+    <h1>
+      写作骨架
+      <span class="en">Writing Skeleton</span>
+    </h1>
+    <p class="tagline">不背范文，不填模板。这是一套基于 plus-one 原则的写作脚手架——你的论据、段落功能、英文起句帮你想好；你要做的，是把它们变成自己的句子。</p>
+  </header>
+
+  <!-- Progress -->
+  <div class="progress-bar" id="progress-bar">
+    <div class="prog-step active" data-stage="1"><span class="prog-num">1</span><span class="prog-label">题目</span></div>
+    <span class="prog-sep">→</span>
+    <div class="prog-step locked" data-stage="2"><span class="prog-num">2</span><span class="prog-label">脑暴</span></div>
+    <span class="prog-sep">→</span>
+    <div class="prog-step locked" data-stage="3"><span class="prog-num">3</span><span class="prog-label">推荐骨架</span></div>
+    <span class="prog-sep">→</span>
+    <div class="prog-step locked" data-stage="4"><span class="prog-num">4</span><span class="prog-label">写作</span></div>
+    <span class="prog-sep">→</span>
+    <div class="prog-step locked" data-stage="5"><span class="prog-num">5</span><span class="prog-label">反馈</span></div>
+  </div>
+
+  <!-- ============ STAGE 1 ============ -->
+  <div class="stage active" data-stage-content="1">
+    <div class="stage-header">
+      <div>
+        <div class="stage-title">想写什么题？</div>
+        <span class="stage-sub">Stage 1 · Your prompt</span>
+      </div>
+    </div>
+    <div class="stage-instr">
+      输入你想写的题目。如果还没想好，下面有几个常见话题可以挑。
+    </div>
+
+    <input class="custom-prompt" id="custom-prompt" placeholder="比如：Should AI tools be allowed in school exams?" />
+
+    <div class="preset-label">没想好？试试这些：</div>
+    <div class="prompt-options" id="prompt-options"><!-- INJECT_PROMPT_PRESETS --></div>
+
+    <div class="stage-nav">
+      <span></span>
+      <button class="nav-btn" id="to-2" disabled>下一步 · 脑暴 →</button>
+    </div>
+  </div>
+
+  <!-- ============ STAGE 2 ============ -->
+  <div class="stage" data-stage-content="2">
+    <div class="stage-header">
+      <div>
+        <div class="stage-title">脑暴论据</div>
+        <span class="stage-sub">Stage 2 · Pick the arguments you'll actually use</span>
+      </div>
+    </div>
+    <div class="prompt-box">
+      <div class="prompt-meta">你的题目</div>
+      <div class="prompt-text" id="display-prompt-2"></div>
+    </div>
+    <div class="stage-instr">
+      把你<strong>真正想用的论据</strong>挑出来。每边的种子论据只是起点，可以全选正方、全选反方、混合选——<strong>都可以</strong>。系统会根据你的选择推荐合适的骨架。
+    </div>
+
+    <div class="stance-meter">
+      <span class="stance-meter-label">当前：</span>
+      <span class="meter-tag pro" id="pro-count">正方 0</span>
+      <span class="meter-tag con" id="con-count">反方 0</span>
+      <span class="meter-hint" id="meter-hint">至少选 2 个论据再进入下一步</span>
+    </div>
+
+    <div class="brainstorm-grid">
+      <div class="bs-column pro">
+        <div class="bs-col-header pro">正方论据</div>
+        <span class="bs-col-sub">支持 · agree · pro</span>
+        <div id="pro-chips"></div>
+        <input class="bs-input" id="pro-input" placeholder="自己加一个 + 回车" />
+        <div id="pro-mine"></div>
+      </div>
+
+      <div class="bs-column con">
+        <div class="bs-col-header con">反方论据</div>
+        <span class="bs-col-sub">反对 · disagree · con</span>
+        <div id="con-chips"></div>
+        <input class="bs-input" id="con-input" placeholder="自己加一个 + 回车" />
+        <div id="con-mine"></div>
+      </div>
+    </div>
+
+    <div class="stage-nav">
+      <button class="nav-btn back" data-back="1">← 换个题</button>
+      <button class="nav-btn" id="to-3" disabled>下一步 · 看推荐骨架 →</button>
+    </div>
+  </div>
+
+  <!-- ============ STAGE 3 ============ -->
+  <div class="stage" data-stage-content="3">
+    <div class="stage-header">
+      <div>
+        <div class="stage-title">推荐你用这个骨架</div>
+        <span class="stage-sub">Stage 3 · Recommended structure (based on your arguments)</span>
+      </div>
+    </div>
+    <div id="recommendation-area">
+      <!-- populated -->
+    </div>
+    <div class="stage-nav">
+      <button class="nav-btn back" data-back="2">← 改论据</button>
+      <button class="nav-btn" id="to-4">开始写 →</button>
+    </div>
+  </div>
+
+  <!-- ============ STAGE 4 ============ -->
+  <div class="stage" data-stage-content="4">
+    <div class="stage-header">
+      <div>
+        <div class="stage-title">动手写</div>
+        <span class="stage-sub">Stage 4 · plus-one scaffolded writing</span>
+      </div>
+    </div>
+
+    <div class="ref-bar" id="ref-bar"></div>
+
+    <div class="layer-legend">
+      <div class="layer-legend-item"><span class="layer-legend-swatch" style="background: var(--function-bg);"></span>这一步要干什么（中文 metacognitive 指令）</div>
+      <div class="layer-legend-item"><span class="layer-legend-swatch" style="background: var(--bg); border-left: 4px solid var(--accent);"></span>你的论据（自动注入）</div>
+      <div class="layer-legend-item"><span class="layer-legend-swatch" style="background: var(--syntax-bg);"></span>英文起句脚手架（plus-one）</div>
+    </div>
+
+    <div class="writing-slots" id="writing-slots"></div>
+
+    <div class="stage-nav">
+      <button class="nav-btn back" data-back="3">← 换骨架</button>
+      <button class="nav-btn" id="to-5">写完了 · 看反馈 →</button>
+    </div>
+  </div>
+
+  <!-- ============ STAGE 5 ============ -->
+  <div class="stage" data-stage-content="5">
+    <div class="stage-header">
+      <div>
+        <div class="stage-title">看看你写出了什么</div>
+        <span class="stage-sub">Stage 5 · Structural feedback</span>
+      </div>
+    </div>
+    <div class="overall-summary" id="overall-summary"></div>
+    <div class="full-essay" id="full-essay">
+      <div class="full-essay-title">你的完整作文 · Your Draft</div>
+      <div id="essay-paragraphs"></div>
+    </div>
+    <div id="feedback-list"></div>
+    <div class="stage-nav">
+      <button class="nav-btn back" data-back="4">← 回去修改</button>
+      <button class="nav-btn" id="restart-btn">重新来 ↻</button>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Scaffolding 不是替学生写，是<strong>替他承担当下不该卡住的那一步</strong>，<br>
+    让他的认知资源集中在真正需要练的地方。每次只 plus one。
+    <span class="sig">— EduOS English Edition</span>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   Brainstorm seeds per prompt
+   ============================================================ */
+const BRAINSTORM_SEEDS = /* INJECT_BRAINSTORM_SEEDS */;
+
+const GENERIC_SEEDS = {
+  pro: ['Has long-term social value', 'Solves a real problem', 'Alternatives have proven insufficient', 'Reduces an existing inequality'],
+  con: ['Significant cost burden', 'May have unintended side effects', 'Difficult to enforce', 'Existing solutions may suffice']
+};
+
+/* ============================================================
+   Skeleton recommendation logic
+   ============================================================ */
+function recommendSkeleton(proCount, conCount) {
+  // Priority-based recommendation
+  if (proCount >= 1 && conCount >= 1 && Math.abs(proCount - conCount) <= 1) {
+    if (proCount >= conCount) {
+      // Slight pro lean → concession-rebuttal (use con as concession)
+      return {
+        primary: 'concession-rebuttal',
+        primaryReason: `你选了 <strong>${proCount} 个正方 + ${conCount} 个反方</strong> 论据。这种"立场偏向一边但承认对方"的格局，最适合 <strong>让步反驳型</strong>——把反方论据作为"让步段"（先承认再反驳），把正方论据作为"主论 + 例证"。`,
+        alternatives: ['both-sides', 'one-sided']
+      };
+    } else {
+      // Slight con lean → concession-rebuttal flipped
+      return {
+        primary: 'concession-rebuttal-con',
+        primaryReason: `你选了 <strong>${conCount} 个反方 + ${proCount} 个正方</strong>。你的立场偏反对，但承认正方有合理之处。建议用 <strong>让步反驳型（反方立场）</strong>——把正方论据作为让步，把反方论据作为主论。`,
+        alternatives: ['both-sides', 'one-sided-con']
+      };
+    }
+  }
+
+  if (proCount >= 2 && conCount >= 2 && Math.abs(proCount - conCount) === 0) {
+    return {
+      primary: 'both-sides',
+      primaryReason: `你正反方<strong>论据数量相当</strong>（各 ${proCount} 个），看起来你想<strong>展示这场辩论的复杂性</strong>而不是站队。<strong>双边平衡型</strong>最合适——两边各展开一段，最后给出你的判断。`,
+      alternatives: ['concession-rebuttal']
+    };
+  }
+
+  if (proCount >= 2 && conCount === 0) {
+    return {
+      primary: 'one-sided',
+      primaryReason: `你<strong>只选了正方论据</strong>（${proCount} 个），没有选反方。这意味着你立场很坚定。<strong>单边强论型</strong>最适合——每个论据自成一段，立场明确不需要让步。`,
+      alternatives: ['concession-rebuttal']
+    };
+  }
+
+  if (conCount >= 2 && proCount === 0) {
+    return {
+      primary: 'one-sided-con',
+      primaryReason: `你<strong>只选了反方论据</strong>（${conCount} 个），立场是反对。<strong>单边强论型（反方立场）</strong>最合适——每个反方论据自成一段。`,
+      alternatives: ['concession-rebuttal-con']
+    };
+  }
+
+  // Default fallback
+  return {
+    primary: 'concession-rebuttal',
+    primaryReason: `根据你的论据分布，推荐 <strong>让步反驳型</strong>。`,
+    alternatives: ['both-sides', 'one-sided']
+  };
+}
+
+/* ============================================================
+   Skeletons - now slots receive injected arguments
+   Each skeleton has buildSlots(args) that returns slots with auto-filled context
+   ============================================================ */
+const SKELETONS = /* INJECT_SKELETONS */;
+
+/* ============================================================
+   State
+   ============================================================ */
+const state = {
+  currentStage: 1,
+  prompt: '',
+  proIdeas: new Set(),       // selected from seeds
+  conIdeas: new Set(),
+  proCustom: [],             // user-added
+  conCustom: [],
+  selectedArgs: [],           // final assembled with stance
+  structure: null,
+  drafts: {},
+  recommendation: null
+};
+
+/* ============================================================
+   Navigation
+   ============================================================ */
+function goStage(n) {
+  state.currentStage = n;
+  document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+  document.querySelector(`[data-stage-content="${n}"]`).classList.add('active');
+  document.querySelectorAll('.prog-step').forEach(p => {
+    const sn = parseInt(p.dataset.stage);
+    p.classList.remove('active', 'done', 'locked');
+    if (sn === n) p.classList.add('active');
+    else if (sn < n) p.classList.add('done');
+    else p.classList.add('locked');
+  });
+  if (n === 2) renderBrainstorm();
+  if (n === 3) renderRecommendation();
+  if (n === 4) renderWriting();
+  if (n === 5) renderFeedback();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.querySelectorAll('.prog-step').forEach(p => {
+  p.addEventListener('click', () => {
+    const target = parseInt(p.dataset.stage);
+    if (target <= state.currentStage) goStage(target);
+  });
+});
+document.querySelectorAll('[data-back]').forEach(b => {
+  b.addEventListener('click', () => goStage(parseInt(b.dataset.back)));
+});
+
+/* ============================================================
+   Stage 1
+   ============================================================ */
+document.querySelectorAll('.prompt-pick').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.prompt = btn.dataset.prompt;
+    document.getElementById('custom-prompt').value = btn.dataset.prompt;
+    document.getElementById('to-2').disabled = false;
+  });
+});
+document.getElementById('custom-prompt').addEventListener('input', (e) => {
+  state.prompt = e.target.value.trim();
+  document.getElementById('to-2').disabled = !state.prompt;
+});
+document.getElementById('to-2').addEventListener('click', () => goStage(2));
+
+/* ============================================================
+   Stage 2 — brainstorm
+   ============================================================ */
+function renderBrainstorm() {
+  document.getElementById('display-prompt-2').textContent = state.prompt;
+  const seeds = BRAINSTORM_SEEDS[state.prompt] || GENERIC_SEEDS;
+
+  document.getElementById('pro-chips').innerHTML = seeds.pro.map(idea => {
+    const picked = state.proIdeas.has(idea);
+    return `<span class="bs-chip ${picked ? 'picked' : ''}" data-side="pro" data-idea="${escapeAttr(idea)}">${escapeHtml(idea)}</span>`;
+  }).join('');
+  document.getElementById('con-chips').innerHTML = seeds.con.map(idea => {
+    const picked = state.conIdeas.has(idea);
+    return `<span class="bs-chip ${picked ? 'picked' : ''}" data-side="con" data-idea="${escapeAttr(idea)}">${escapeHtml(idea)}</span>`;
+  }).join('');
+
+  document.querySelectorAll('.bs-chip').forEach(c => {
+    c.addEventListener('click', () => {
+      const side = c.dataset.side;
+      const idea = c.dataset.idea;
+      const set = side === 'pro' ? state.proIdeas : state.conIdeas;
+      if (set.has(idea)) { set.delete(idea); c.classList.remove('picked'); }
+      else { set.add(idea); c.classList.add('picked'); }
+      updateStanceMeter();
+    });
+  });
+
+  renderMine('pro');
+  renderMine('con');
+
+  ['pro', 'con'].forEach(side => {
+    const input = document.getElementById(side + '-input');
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter' && input.value.trim()) {
+        const arr = side === 'pro' ? state.proCustom : state.conCustom;
+        arr.push(input.value.trim());
+        input.value = '';
+        renderMine(side);
+        updateStanceMeter();
+      }
+    };
+  });
+
+  updateStanceMeter();
+}
+function renderMine(side) {
+  const arr = side === 'pro' ? state.proCustom : state.conCustom;
+  const container = document.getElementById(side + '-mine');
+  container.innerHTML = arr.map((item, i) => `
+    <div class="bs-mine-item">
+      <span>${escapeHtml(item)}</span>
+      <button class="bs-mine-del" data-side="${side}" data-i="${i}">×</button>
+    </div>
+  `).join('');
+  container.querySelectorAll('.bs-mine-del').forEach(b => {
+    b.addEventListener('click', () => {
+      const arr = b.dataset.side === 'pro' ? state.proCustom : state.conCustom;
+      arr.splice(parseInt(b.dataset.i), 1);
+      renderMine(b.dataset.side);
+      updateStanceMeter();
+    });
+  });
+}
+function updateStanceMeter() {
+  const proCount = state.proIdeas.size + state.proCustom.length;
+  const conCount = state.conIdeas.size + state.conCustom.length;
+  document.getElementById('pro-count').textContent = `正方 ${proCount}`;
+  document.getElementById('con-count').textContent = `反方 ${conCount}`;
+  const total = proCount + conCount;
+  const hint = document.getElementById('meter-hint');
+  if (total < 2) hint.textContent = '至少选 2 个论据再进入下一步';
+  else if (proCount === 0 || conCount === 0) hint.textContent = '你立场很坚定 → 系统会推荐单边强论型';
+  else if (Math.abs(proCount - conCount) === 0) hint.textContent = '论据数量相当 → 可能推荐双边平衡型';
+  else hint.textContent = '立场偏向一边 → 可能推荐让步反驳型';
+  document.getElementById('to-3').disabled = total < 2;
+}
+document.getElementById('to-3').addEventListener('click', () => goStage(3));
+
+/* ============================================================
+   Stage 3 — recommendation
+   ============================================================ */
+function renderRecommendation() {
+  const proCount = state.proIdeas.size + state.proCustom.length;
+  const conCount = state.conIdeas.size + state.conCustom.length;
+  const rec = recommendSkeleton(proCount, conCount);
+  state.recommendation = rec;
+  state.structure = rec.primary;
+
+  const skel = SKELETONS[rec.primary];
+  const altsHtml = rec.alternatives.map(altKey => {
+    const alt = SKELETONS[altKey];
+    return `
+      <div class="other-item" data-alt="${altKey}">
+        <div class="other-name">${alt.name}</div>
+        <div class="other-flow">${alt.flow}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('recommendation-area').innerHTML = `
+    <div class="recommendation-card">
+      <span class="rec-badge">⭐ 推荐</span>
+      <div class="rec-name">${skel.name}</div>
+      <div class="rec-reason">${rec.primaryReason}</div>
+      <div class="rec-flow">${skel.flow}</div>
+    </div>
+    <div class="other-options">
+      <div class="other-options-label">想换一个？</div>
+      <div class="other-list">${altsHtml}</div>
+    </div>
+  `;
+
+  document.querySelectorAll('.other-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const altKey = el.dataset.alt;
+      state.structure = altKey;
+      const newSkel = SKELETONS[altKey];
+      document.querySelector('.rec-name').textContent = newSkel.name;
+      document.querySelector('.rec-flow').textContent = newSkel.flow;
+      document.querySelector('.rec-reason').innerHTML = `你<strong>主动选择</strong>了 <strong>${newSkel.name}</strong>，OK。这种骨架适用于：<em>${newSkel.flow}</em>。`;
+      document.querySelector('.rec-badge').textContent = '✓ 你选的';
+      document.querySelectorAll('.other-item').forEach(x => x.style.opacity = '0.5');
+      el.style.opacity = '1';
+    });
+  });
+}
+document.getElementById('to-4').addEventListener('click', () => goStage(4));
+
+/* ============================================================
+   Stage 4 — writing with plus-one
+   ============================================================ */
+function renderWriting() {
+  // Assemble args with stance
+  const proAll = [...Array.from(state.proIdeas), ...state.proCustom].map(t => ({ text: t, stance: 'pro' }));
+  const conAll = [...Array.from(state.conIdeas), ...state.conCustom].map(t => ({ text: t, stance: 'con' }));
+  state.selectedArgs = [...proAll, ...conAll];
+
+  // Ref bar
+  document.getElementById('ref-bar').innerHTML = `
+    <div class="ref-bar-title">你的题目 + 论据速览</div>
+    <div style="font-family: 'Crimson Pro', serif; font-size: 14px; margin-bottom: 8px;"><strong>${escapeHtml(state.prompt)}</strong></div>
+    <div style="margin-bottom: 4px;"><span style="color: var(--pro); font-weight: 700; font-size: 12px;">正方：</span>${proAll.map(a => `<span style="display:inline-block;background:var(--pro-bg);border:1px solid var(--pro);padding:2px 8px;margin:2px 4px 2px 0;font-family:'Crimson Pro';font-size:12.5px;">${escapeHtml(a.text)}</span>`).join('')}</div>
+    <div><span style="color: var(--con); font-weight: 700; font-size: 12px;">反方：</span>${conAll.map(a => `<span style="display:inline-block;background:var(--con-bg);border:1px solid var(--con);padding:2px 8px;margin:2px 4px 2px 0;font-family:'Crimson Pro';font-size:12.5px;">${escapeHtml(a.text)}</span>`).join('')}</div>
+  `;
+
+  const skel = SKELETONS[state.structure];
+  const slots = skel.buildSlots(state.selectedArgs);
+
+  document.getElementById('writing-slots').innerHTML = slots.map((slot, i) => {
+    let ideaHtml = '';
+    if (slot.ideaInjected) {
+      ideaHtml = `
+        <div class="slot-idea">
+          <span class="label">${slot.ideaLabel}</span>
+          <div class="idea-text">${escapeHtml(slot.ideaInjected.text)} <span style="color: ${slot.ideaInjected.stance === 'pro' ? 'var(--pro)' : 'var(--con)'}; font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.1em;">[${slot.ideaInjected.stance === 'pro' ? '正方' : '反方'}]</span></div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="slot" data-i="${i}">
+        <div class="slot-header">
+          <span class="slot-num">${i+1}</span>
+          <span class="slot-fn">${slot.fn}</span>
+          <span class="slot-status" id="status-${i}">未开始</span>
+        </div>
+        <div class="slot-body">
+          <div class="slot-mission">
+            <span class="label">这一步要做什么</span>
+            ${slot.mission}
+          </div>
+          ${ideaHtml}
+          <div class="scaffold-block">
+            <span class="label">英文起句脚手架（plus-one）</span>
+            <div class="scaffold-text">${slot.scaffoldText}</div>
+            <div class="scaffold-tip">💡 ${slot.scaffoldTip}</div>
+          </div>
+          <div class="student-write">
+            <div class="student-write-label">
+              <span>✍️ 你的完整段落</span>
+              <span class="slot-wc" id="wc-${i}">0 词</span>
+            </div>
+            <textarea class="slot-textarea" data-i="${i}" placeholder="把上面的脚手架变成完整段落，写在这里...">${state.drafts[i] || ''}</textarea>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.querySelectorAll('.slot-textarea').forEach(t => {
+    const i = parseInt(t.dataset.i);
+    updateWordCount(i, t.value);
+    t.addEventListener('input', () => {
+      state.drafts[i] = t.value;
+      updateWordCount(i, t.value);
+    });
+  });
+}
+function updateWordCount(i, text) {
+  const words = text.trim() ? text.trim().split(/\s+/).filter(w => /[a-zA-Z]/.test(w)).length : 0;
+  const wcEl = document.getElementById(`wc-${i}`);
+  const statusEl = document.getElementById(`status-${i}`);
+  wcEl.textContent = `${words} 词`;
+  if (words === 0) { statusEl.textContent = '未开始'; statusEl.classList.remove('done'); wcEl.classList.remove('warn', 'good'); }
+  else if (words < 25) { statusEl.textContent = '太短'; statusEl.classList.remove('done'); wcEl.classList.add('warn'); wcEl.classList.remove('good'); }
+  else { statusEl.textContent = '已完成'; statusEl.classList.add('done'); wcEl.classList.add('good'); wcEl.classList.remove('warn'); }
+}
+document.getElementById('to-5').addEventListener('click', () => goStage(5));
+
+/* ============================================================
+   Stage 5 — feedback
+   ============================================================ */
+function renderFeedback() {
+  const skel = SKELETONS[state.structure];
+  const slots = skel.buildSlots(state.selectedArgs);
+
+  const totalWords = Object.values(state.drafts).reduce((acc, t) => acc + (t.trim() ? t.trim().split(/\s+/).filter(w => /[a-zA-Z]/.test(w)).length : 0), 0);
+  const slotsFilled = slots.filter((_, i) => (state.drafts[i] || '').trim().split(/\s+/).filter(w => /[a-zA-Z]/.test(w)).length >= 15).length;
+
+  const checks = runStructuralChecks(slots);
+  const good = checks.filter(c => c.level === 'good').length;
+  const warn = checks.filter(c => c.level === 'warn').length;
+
+  document.getElementById('overall-summary').innerHTML = `
+    <div style="font-family: 'Caveat', cursive; font-size: 26px; line-height: 1; margin-bottom: 4px;">整体回顾</div>
+    <div style="font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--ink-soft); text-transform: uppercase;">Your draft at a glance</div>
+    <div class="summary-stats">
+      <div class="summary-stat"><div class="summary-stat-num">${totalWords}</div><div class="summary-stat-label">总词数</div></div>
+      <div class="summary-stat"><div class="summary-stat-num">${slotsFilled}/${slots.length}</div><div class="summary-stat-label">已填段落</div></div>
+      <div class="summary-stat"><div class="summary-stat-num">${good}</div><div class="summary-stat-label">结构亮点</div></div>
+      <div class="summary-stat"><div class="summary-stat-num">${warn}</div><div class="summary-stat-label">待改进点</div></div>
+    </div>
+  `;
+
+  document.getElementById('essay-paragraphs').innerHTML = slots.map((_, i) => {
+    const t = (state.drafts[i] || '').trim();
+    return t ? `<div class="full-essay-para">${escapeHtml(t)}</div>` : `<div class="full-essay-para" style="color: var(--ink-muted); font-style: italic;">[Step ${i+1} 未完成]</div>`;
+  }).join('');
+
+  document.getElementById('feedback-list').innerHTML = checks.map(c => `
+    <div class="feedback-card ${c.level}">
+      <div class="feedback-card-header">
+        <span class="feedback-icon">${c.level === 'good' ? '✓' : '!'}</span>
+        <span class="feedback-title">${c.title}</span>
+      </div>
+      <div class="feedback-body">${c.body}</div>
+    </div>
+  `).join('');
+}
+
+function runStructuralChecks(slots) {
+  const checks = [];
+  slots.forEach((slot, i) => {
+    const text = (state.drafts[i] || '').trim();
+    const wc = text ? text.split(/\s+/).filter(w => /[a-zA-Z]/.test(w)).length : 0;
+    if (wc < 15) {
+      checks.push({ level: 'warn', title: `Step ${i+1} · ${slot.fn} · 写得太短`, body: `这一步只有 ${wc} 词，认知动作可能没有完成。脚手架已经给了起句，剩下的部分需要你补充。` });
+      return;
+    }
+
+    if (state.structure === 'concession-rebuttal' || state.structure === 'concession-rebuttal-con') {
+      if (slot.evalKey === 'concession') {
+        const hasAck = /\b(true|legitimate|valid|merit|carries weight|admittedly|granted)\b/i.test(text);
+        if (hasAck) checks.push({ level: 'good', title: `Step ${i+1} · 让步信号清楚`, body: '你用了典型的"承认对方"信号词。读者能清楚看到这是让步。' });
+        else checks.push({ level: 'warn', title: `Step ${i+1} · 让步信号偏弱`, body: '没出现 "it is true / legitimate / merit / admittedly" 这类信号词。让步段需要明确的"承认"标志。' });
+      }
+      if (slot.evalKey === 'rebuttal') {
+        const hasHowever = /\b(however|nevertheless|nonetheless|yet)\b/i.test(text);
+        const hasNotBut = /\bnot\b.{1,40}\b(but|rather|instead)\b/i.test(text);
+        if (hasHowever) checks.push({ level: 'good', title: `Step ${i+1} · 反驳过渡清晰`, body: '你用了明显的转折词（however / nonetheless），让步到反驳的逻辑是清楚的。' });
+        else checks.push({ level: 'warn', title: `Step ${i+1} · 反驳过渡偏弱`, body: '没有出现明显的转折词。建议加 "However" 或 "Nonetheless" 让读者看清这是反驳。' });
+        if (hasNotBut) checks.push({ level: 'good', title: 'Band 8+ 标志手法', body: '你用了 "not X but Y" 句式重新定义议题。这是高分作文的辨识特征。' });
+      }
+      if (slot.evalKey === 'synthesis') {
+        const hasConclude = /\b(in conclusion|ultimately|in sum|to conclude)\b/i.test(text);
+        if (hasConclude) checks.push({ level: 'good', title: '总结信号明确', body: '结尾用了清晰的总结信号词。' });
+      }
+    }
+    if (slot.evalKey === 'evidence') {
+      const hasConcrete = /\d|university|city|country|company|study|research|\b[A-Z][a-z]{2,}\b/.test(text);
+      if (hasConcrete) checks.push({ level: 'good', title: `Step ${i+1} · 举例有具体内容`, body: '提到了数据、专有名词或具体案例。具体性是高分的关键。' });
+      else checks.push({ level: 'warn', title: `Step ${i+1} · 举例可能过于抽象`, body: '没有提到具体地名 / 数字 / 研究 / 案例。回去看看：你举的例子能不能让读者"看见"一个具体的事？' });
+    }
+  });
+
+  const filled = slots.filter((_, i) => (state.drafts[i] || '').trim().length > 30).length;
+  if (filled === slots.length) checks.push({ level: 'good', title: '骨架完整', body: `你完成了所有 ${slots.length} 个步骤。结构是完整的。` });
+  else checks.push({ level: 'warn', title: '骨架不完整', body: `你只填了 ${filled} / ${slots.length} 步。回去补全。` });
+
+  return checks;
+}
+
+/* ============================================================
+   Restart
+   ============================================================ */
+document.getElementById('restart-btn').addEventListener('click', () => {
+  state.currentStage = 1;
+  state.prompt = '';
+  state.proIdeas.clear(); state.conIdeas.clear();
+  state.proCustom = []; state.conCustom = [];
+  state.selectedArgs = [];
+  state.structure = null;
+  state.drafts = {};
+  state.recommendation = null;
+  document.getElementById('custom-prompt').value = '';
+  document.getElementById('to-2').disabled = true;
+  goStage(1);
+});
+
+/* ============================================================
+   Utils
+   ============================================================ */
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+function escapeAttr(str) {
+  return String(str).replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>

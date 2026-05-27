@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# Claude Code local config (machine-specific, not for the repo)
+.claude/settings.local.json
+
+# OS / build noise
+node_modules/
+*.log
