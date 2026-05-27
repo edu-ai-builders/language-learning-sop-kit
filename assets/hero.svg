@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" font-family="system-ui, -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <pattern id="dots" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1a1a1a" opacity="0.12"/>
+    </pattern>
+  </defs>
+
+  <rect width="960" height="480" fill="#f5f0e8"/>
+  <rect width="960" height="480" fill="url(#dots)"/>
+
+  <text x="480" y="58" text-anchor="middle" font-size="30" font-weight="700" fill="#1a1a1a">语言学习工作室 · SOP Kit</text>
+  <text x="480" y="86" text-anchor="middle" font-size="11" fill="#666" font-family="monospace" letter-spacing="4">LANGUAGE  LEARNING  STUDIO  ·  TOEFL  /  IELTS</text>
+  <text x="480" y="118" text-anchor="middle" font-size="13" fill="#4a4a4a">4 个 AI Skill，把英语备考素材一键变成有教学法支撑的可交互工具</text>
+
+  <g transform="translate(60, 170)">
+    <rect x="4" y="4" width="200" height="120" fill="#1a1a1a" opacity="0.15"/>
+    <rect width="200" height="120" fill="#161b25" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="20" y="32" font-size="11" fill="#7a8499" font-family="monospace" letter-spacing="1">SKILL · 01</text>
+    <text x="20" y="56" font-size="16" font-weight="700" fill="#e8e4d9">长句解析器</text>
+    <text x="20" y="73" font-size="10" fill="#7a8499" font-family="monospace">sentence-explorer</text>
+    <line x1="20" y1="84" x2="180" y2="84" stroke="#2a3347" stroke-width="1"/>
+    <text x="20" y="102" font-size="11" fill="#e8e4d9">3 阶段拆解长难句</text>
+    <text x="20" y="116" font-size="11" fill="#e8e4d9">+ practice 错题诊断</text>
+  </g>
+
+  <g transform="translate(280, 170)">
+    <rect x="4" y="4" width="200" height="120" fill="#1a1a1a" opacity="0.15"/>
+    <rect width="200" height="120" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="20" y="32" font-size="11" fill="#888" font-family="monospace" letter-spacing="1">SKILL · 02</text>
+    <text x="20" y="56" font-size="16" font-weight="700" fill="#1a1a1a">段落标注器</text>
+    <text x="20" y="73" font-size="10" fill="#888" font-family="monospace">paragraph-labeler</text>
+    <line x1="20" y1="84" x2="180" y2="84" stroke="#1a1a1a" stroke-width="1" opacity="0.2"/>
+    <text x="20" y="102" font-size="11" fill="#1a1a1a">学生标 6 类修辞功能</text>
+    <text x="20" y="116" font-size="11" fill="#1a1a1a">系统自动推断段落结构</text>
+  </g>
+
+  <g transform="translate(500, 170)">
+    <rect x="4" y="4" width="200" height="120" fill="#1a1a1a" opacity="0.15"/>
+    <rect width="200" height="120" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="20" y="32" font-size="11" fill="#888" font-family="monospace" letter-spacing="1">SKILL · 03</text>
+    <text x="20" y="56" font-size="16" font-weight="700" fill="#1a1a1a">选项解剖器</text>
+    <text x="20" y="73" font-size="10" fill="#888" font-family="monospace">option-anatomy</text>
+    <line x1="20" y1="84" x2="180" y2="84" stroke="#1a1a1a" stroke-width="1" opacity="0.2"/>
+    <text x="20" y="102" font-size="11" fill="#1a1a1a">MCQ 5 类陷阱可视化</text>
+    <text x="20" y="116" font-size="11" fill="#1a1a1a">+ 错题模式仪表盘</text>
+  </g>
+
+  <g transform="translate(720, 170)">
+    <rect x="4" y="4" width="200" height="120" fill="#1a1a1a" opacity="0.15"/>
+    <rect width="200" height="120" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="20" y="32" font-size="11" fill="#888" font-family="monospace" letter-spacing="1">SKILL · 04</text>
+    <text x="20" y="56" font-size="16" font-weight="700" fill="#1a1a1a">写作骨架</text>
+    <text x="20" y="73" font-size="10" fill="#888" font-family="monospace">writing-scaffolding</text>
+    <line x1="20" y1="84" x2="180" y2="84" stroke="#1a1a1a" stroke-width="1" opacity="0.2"/>
+    <text x="20" y="102" font-size="11" fill="#1a1a1a">5 阶段 plus-one 支架</text>
+    <text x="20" y="116" font-size="11" fill="#1a1a1a">想→脑暴→骨架→写→反馈</text>
+  </g>
+
+  <g transform="translate(60, 360)">
+    <rect width="160" height="60" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="80" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">老师手头素材</text>
+    <text x="80" y="48" text-anchor="middle" font-size="10" fill="#666">原文 · 句 · 题 · 写作题</text>
+  </g>
+
+  <g transform="translate(225, 390)">
+    <line x1="0" y1="0" x2="85" y2="0" stroke="#1a1a1a" stroke-width="2"/>
+    <polygon points="85,0 75,-5 75,5" fill="#1a1a1a"/>
+    <text x="42" y="-8" text-anchor="middle" font-size="10" fill="#666">LLM 读 SKILL.md</text>
+  </g>
+
+  <g transform="translate(320, 360)">
+    <rect x="4" y="4" width="320" height="60" fill="#1a1a1a" opacity="0.2"/>
+    <rect width="320" height="60" fill="#d9442a" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="160" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">本 Kit (SKILL.md + template.html)</text>
+    <text x="160" y="48" text-anchor="middle" font-size="10" fill="#fff" opacity="0.9">把教学法变成可执行的 workflow</text>
+  </g>
+
+  <g transform="translate(645, 390)">
+    <line x1="0" y1="0" x2="85" y2="0" stroke="#1a1a1a" stroke-width="2"/>
+    <polygon points="85,0 75,-5 75,5" fill="#1a1a1a"/>
+    <text x="42" y="-8" text-anchor="middle" font-size="10" fill="#666">注入数据 · 输出</text>
+  </g>
+
+  <g transform="translate(740, 360)">
+    <rect width="160" height="60" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="80" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="#2d6a4f">可交互 HTML</text>
+    <text x="80" y="48" text-anchor="middle" font-size="10" fill="#666">学生打开就能用</text>
+  </g>
+</svg>

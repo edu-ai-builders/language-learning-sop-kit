@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif">
+  <defs>
+    <pattern id="dots2" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1a1a1a" opacity="0.1"/>
+    </pattern>
+  </defs>
+
+  <rect width="960" height="440" fill="#f5f0e8"/>
+  <rect width="960" height="440" fill="url(#dots2)"/>
+
+  <text x="480" y="42" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a1a">典型工作流：一周课的 1 个 Reading Topic</text>
+  <text x="480" y="64" text-anchor="middle" font-size="11" fill="#666">4 个 Skill 教学法一致 · 视觉风格统一 · 学生跨工具积累的认知模型可以迁移</text>
+
+  <g transform="translate(60, 100)">
+    <rect width="840" height="100" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="6 4" opacity="0.95"/>
+    <text x="18" y="26" font-size="10" font-family="monospace" letter-spacing="2" fill="#888">STAGE  ·  精读</text>
+
+    <g transform="translate(20, 44)">
+      <rect width="240" height="44" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+      <text x="12" y="20" font-size="10" font-family="monospace" fill="#d9442a">[1]</text>
+      <text x="36" y="20" font-size="13" font-weight="600" fill="#1a1a1a">paragraph-labeler</text>
+      <text x="12" y="36" font-size="10" fill="#666">先看清整篇文章的论证结构</text>
+    </g>
+
+    <text x="278" y="71" font-size="18" fill="#888">→</text>
+
+    <g transform="translate(300, 44)">
+      <rect width="240" height="44" fill="#161b25" stroke="#1a1a1a" stroke-width="1.5"/>
+      <text x="12" y="20" font-size="10" font-family="monospace" fill="#d9442a">[2]</text>
+      <text x="36" y="20" font-size="13" font-weight="600" fill="#e8e4d9">sentence-explorer</text>
+      <text x="12" y="36" font-size="10" fill="#7a8499">精讲文章里 3-5 句关键难句</text>
+    </g>
+
+    <text x="558" y="71" font-size="18" fill="#888">→</text>
+
+    <g transform="translate(580, 44)">
+      <rect width="240" height="44" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+      <text x="12" y="20" font-size="10" font-family="monospace" fill="#d9442a">[3]</text>
+      <text x="36" y="20" font-size="13" font-weight="600" fill="#1a1a1a">option-anatomy</text>
+      <text x="12" y="36" font-size="10" fill="#666">对应 MCQ 做成陷阱解剖</text>
+    </g>
+  </g>
+
+  <g transform="translate(420, 220)">
+    <line x1="0" y1="0" x2="0" y2="22" stroke="#1a1a1a" stroke-width="2"/>
+    <polygon points="0,22 -5,12 5,12" fill="#1a1a1a"/>
+    <text x="12" y="16" font-size="10" fill="#666">同主题</text>
+  </g>
+
+  <g transform="translate(60, 260)">
+    <rect width="840" height="80" fill="#ffffff" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="6 4" opacity="0.95"/>
+    <text x="18" y="26" font-size="10" font-family="monospace" letter-spacing="2" fill="#888">STAGE  ·  写作</text>
+
+    <g transform="translate(20, 40)">
+      <rect width="800" height="26" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+      <text x="12" y="18" font-size="10" font-family="monospace" fill="#d9442a">[4]</text>
+      <text x="36" y="18" font-size="13" font-weight="600" fill="#1a1a1a">writing-scaffolding</text>
+      <text x="184" y="18" font-size="11" fill="#666">5 阶段 plus-one 支架：想 → 脑暴 → 选骨架 → 写 → 结构化反馈</text>
+    </g>
+  </g>
+
+  <g transform="translate(60, 370)">
+    <text x="0" y="0" font-size="13" font-weight="700" fill="#1a1a1a">为什么这样组合？</text>
+    <text x="0" y="22" font-size="11" fill="#4a4a4a">·  教学法一致 —— 4 个工具都基于「让学生看见自己的思考被卡在哪」</text>
+    <text x="0" y="40" font-size="11" fill="#4a4a4a">·  视觉风格统一 —— 学生跨工具有「同一个老师」的品牌感</text>
+    <text x="0" y="58" font-size="11" fill="#4a4a4a">·  标签体系跨主题不变 —— 6 周下来形成稳定的英语阅读元能力</text>
+  </g>
+</svg>
